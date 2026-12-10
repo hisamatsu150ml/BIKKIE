@@ -334,7 +334,7 @@ function sum(e){
     default:return '';
   }
 }
-const ICONS={"d1": {"n": "日本テリア", "sp": "dog"}, "d2": {"n": "たれ耳", "sp": "dog"}, "d4": {"n": "柴犬風", "sp": "dog"}, "dx": {"n": "ダックス", "sp": "dog"}, "pg": {"n": "パグ", "sp": "dog"}, "tp": {"n": "トイプードル", "sp": "dog"}, "c1": {"n": "黒猫", "sp": "cat"}, "c2": {"n": "白猫", "sp": "cat"}, "c4": {"n": "キジトラ", "sp": "cat"}, "c5": {"n": "ぶち猫", "sp": "cat"}};
+const ICONS={"d1": {"n": "ビスケット", "sp": "dog"}, "d2": {"n": "おにぎり", "sp": "dog"}, "d4": {"n": "あぶらげ", "sp": "dog"}, "dx": {"n": "チョコ", "sp": "dog"}, "pg": {"n": "だんご", "sp": "dog"}, "tp": {"n": "からあげ", "sp": "dog"}, "c1": {"n": "アズキ", "sp": "cat"}, "c2": {"n": "みるく", "sp": "cat"}, "c4": {"n": "うどん", "sp": "cat"}, "c5": {"n": "ごま", "sp": "cat"}};
 let avn=0;
 const iconOf=p=>ICONS[p&&p.icon]?p.icon:'d2';
 const spOf=p=>ICONS[iconOf(p)].sp;
