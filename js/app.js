@@ -591,7 +591,7 @@ function reportHTML(p,m){
     case'poop':return [HARD[hd(e)]||'',e.col].filter(Boolean).join('・');case'weight':return (+e.kg).toFixed(2)+'kg';case'cond':return [LV[+e.lv]||'',e.walk?'散歩'+e.walk+'分':'',(e.sym||[]).length?'気になる様子あり':''].filter(Boolean).join(' ');case'note':return '日記あり';default:return ''}};
   let det='';if(live){const by={};E.forEach(e=>{(by[e.date]=by[e.date]||[]).push(e)});
     const dt=d=>`<table class="rdt"><thead><tr><th colspan="3">${+d.slice(8)}日(${WD[pd(d).getDay()]})</th></tr></thead><tbody>${(by[d]||[]).map(e=>`<tr${isWarn(e)?' class="w"':''}><td>${esc(e.time||'')}</td><td><i>${TI[e.type==='meal'&&e.kind==='おやつ'?'snack':e.type]||''}</i></td><td>${esc(short(e))}</td></tr>`).join('')||'<tr><td colspan="3" class="nr">記録なし</td></tr>'}</tbody></table>`;
-    for(let i=0;i<nd;i+=3)det+=`<div class="rdr brk">${ds.slice(i,i+3).map(dt).join('')}${'<div></div>'.repeat(Math.max(0,3-ds.slice(i,i+3).length))}</div>`}
+    const dd=ds.filter(d=>d<=today());for(let i=0;i<dd.length;i+=3)det+=`<div class="rdr brk">${dd.slice(i,i+3).map(dt).join('')}${'<div></div>'.repeat(Math.max(0,3-dd.slice(i,i+3).length))}</div>`}
   const logo='<img class="svgi" src="img/logo.svg" alt="">';
   const meta=[p.breed,p.sex,spOf(p)==='dog'&&p.size,p.birth&&('誕生日 '+p.birth.replace(/-/g,'/'))].filter(Boolean).map(esc).join('／');
   return `<style>${REPCSS}</style>
