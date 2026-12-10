@@ -1,0 +1,57 @@
+rules_version = '2';
+// ============================================================
+//  BIKKIE 用のセキュリティルール
+//  下の「you@example.com」を、firebase-config.js の admins と
+//  同じメールアドレスに書きかえてから「公開」してください。
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email in ['hisamatsu150ml@gmail.com'];
+    }
+    function isMember(uid) {
+      return exists(/databases/$(database)/documents/members/$(uid));
+    }
+
+    // 招待コード
+    match /invites/{code} {
+      // コードが正しいかの確認だけは、ログイン前でもできる（一覧は見られない）
+      allow get: if true;
+      allow list, create, delete: if isAdmin();
+      // 登録するときに「使用済み」にするだけ許可
+      allow update: if signedIn()
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.usedBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['used', 'usedBy', 'usedEmail', 'usedAt'])
+        && existsAfter(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+
+    // 登録済みメンバー（招待コードを使った人と管理者）
+    match /members/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid && (
+        isAdmin() || (
+          request.resource.data.code is string
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.used == false
+          && getAfter(/databases/$(database)/documents/invites/$(request.resource.data.code)).data.usedBy == uid
+        )
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // 記録（本人だけが読み書きできる）
+    match /data/users/{uid}/{document=**} {
+      allow read, write: if signedIn() && request.auth.uid == uid && isMember(uid);
+    }
+
+    // それ以外はすべて禁止
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

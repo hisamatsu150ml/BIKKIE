@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja" data-th="greige">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="only light">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIKKIE</title>
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="img/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a73ff">
+<meta name="description" content="BIKKIE（ビッキー）は、わんちゃん・ねこちゃんの毎日の記録と健康管理アプリ。ごはん・トイレ・体調・体重を記録して、グラフやPDFでふりかえり。ケア予定や適正なごはんの量もわかります。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BIKKIE">
+<meta property="og:title" content="BIKKIE｜わんにゃんの毎日と健康を、ひとつの手帳に。">
+<meta property="og:description" content="ごはん・トイレ・体調・体重の記録、グラフ、ケア予定、適正なごはんの量まで。わんちゃん・ねこちゃんの健康手帳アプリ。">
+<meta property="og:url" content="https://hisamatsu150ml.github.io/BIKKIE/">
+<meta property="og:image" content="https://hisamatsu150ml.github.io/BIKKIE/img/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BIKKIE｜わんにゃんの毎日と健康を、ひとつの手帳に。">
+<meta name="twitter:description" content="ごはん・トイレ・体調・体重の記録、グラフ、ケア予定、適正なごはんの量まで。">
+<meta name="twitter:image" content="https://hisamatsu150ml.github.io/BIKKIE/img/ogp.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <span class="brand" aria-label="BIKKIE ビッキー"><img class="svgi" src="img/logo.svg" alt="" aria-hidden="true"><span class="bw"><b>BIKKIE</b><small>wan-nyan sukoyaka de are</small></span></span>
+    <span class="tops"><button class="acb" id="acb" data-a="acct" aria-label="アカウント" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button><button class="thb" data-a="theme" aria-label="カラーをえらぶ"><i></i></button><button class="bkb" data-a="bk" aria-label="バックアップと復元">バックアップ</button></span>
+    <span class="cnt" id="cnt"></span>
+    <select id="psel" aria-label="表示する子をえらぶ"></select>
+    <button class="flt" id="fltbtn" data-a="flt" aria-expanded="false">絞り込み</button>
+    <button class="addp" data-a="addpet" aria-label="新しい子を登録">＋<span class="addt"> 新しい子を登録</span></button>
+  </div>
+  <div class="fpanel" id="fpanel" hidden></div>
+  <nav class="chips" id="chips" aria-label="ペット切り替え"></nav>
+  <div class="demo" id="demo"></div>
+  <section class="hero" id="hero"></section>
+</header>
+<nav class="tabs" aria-label="ページ切り替え"><div id="tabs">
+  <button data-a="tab" data-v="today">きょう</button>
+  <button data-a="tab" data-v="cal">きろく</button>
+  <button data-a="tab" data-v="chart">グラフ</button>
+  <button data-a="tab" data-v="care">ケア予定</button>
+  <button data-a="tab" data-v="log" class="tlog">LOG</button>
+</div></nav>
+<main id="main"></main>
+<footer class="foot" id="foot"></footer>
+<div class="mod" id="mod" hidden>
+  <form class="sheet" id="mf" novalidate>
+    <header><h2 id="mt"></h2><button type="button" class="x" data-a="close" aria-label="閉じる">×</button></header>
+    <div class="mb" id="mb"></div>
+    <footer><button type="button" class="danger" id="mdel">削除</button><span class="sp"></span><button type="button" class="ghost" data-a="close">キャンセル</button><button class="pri" type="submit">保存</button></footer>
+  </form>
+</div>
+<div id="toast" role="status"></div>
+<script src="firebase-config.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
