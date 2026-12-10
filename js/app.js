@@ -732,15 +732,15 @@ function authView(mode,msg,ok){
   let el=$('#auth');if(!el){el=document.createElement('div');el.id='auth';document.body.appendChild(el)}
   el.hidden=false;document.body.classList.add('locked');
   const logo='<img class="svgi" src="img/logo.svg" alt="">';
-  const pw=(id,ph,ac)=>`<label class="af">${ph}<span class="pw"><input id="${id}" type="password" autocomplete="${ac}" minlength="6" required><button type="button" class="eye" data-eye="${id}" aria-label="パスワードを表示">表示</button></span></label>`;
+  const pw=(id,ph,ac)=>`<label class="af">${ph}<span class="pw"><input id="${id}" name="${id==='a_pw'?'password':id}" type="password" autocomplete="${ac}" minlength="6" required><button type="button" class="eye" data-eye="${id}" aria-label="パスワードを表示">表示</button></span></label>`;
   const T={loading:['','<p class="am">読みこみ中…</p>'],
-    login:['ログイン',`<label class="af">メールアドレス<input id="a_em" type="email" autocomplete="email" inputmode="email" required></label>${pw('a_pw','パスワード','current-password')}<button class="apri" type="submit">ログイン</button>
+    login:['ログイン',`<label class="af">メールアドレス<input id="a_em" name="email" type="email" autocomplete="username" inputmode="email" required></label>${pw('a_pw','パスワード','current-password')}<label class="arm"><input type="checkbox" id="a_rem"${remOn()?' checked':''}><span>メールアドレスとログイン状態を記憶する<small>次からは開くだけで使えます。共用の端末ではチェックを外してください</small></span></label><button class="apri" type="submit">ログイン</button>
       <button type="button" class="alnk" data-am="reset">パスワードを忘れたとき</button><hr><p class="am">はじめての方（招待コードが必要です）</p><button type="button" class="asec" data-inv="1">アカウントを作る</button>`],
-    signup:['アカウントを作る',`${invCode?`<p class="aok">招待コード <b>${esc(fmtCode(invCode))}</b> を確認しました</p>`:''}<label class="af">メールアドレス<input id="a_em" type="email" autocomplete="email" inputmode="email" required></label>${pw('a_pw','パスワード（6文字以上）','new-password')}${pw('a_pw2','パスワード（確認のためもう一度）','new-password')}<button class="apri" type="submit">アカウントを作る</button>
+    signup:['アカウントを作る',`${invCode?`<p class="aok">招待コード <b>${esc(fmtCode(invCode))}</b> を確認しました</p>`:''}<label class="af">メールアドレス<input id="a_em" name="email" type="email" autocomplete="username" inputmode="email" required></label>${pw('a_pw','パスワード（6文字以上）','new-password')}${pw('a_pw2','パスワード（確認のためもう一度）','new-password')}<label class="arm"><input type="checkbox" id="a_rem"${remOn()?' checked':''}><span>メールアドレスとログイン状態を記憶する<small>次からは開くだけで使えます。共用の端末ではチェックを外してください</small></span></label><button class="apri" type="submit">アカウントを作る</button>
       <p class="am">メールアドレスがログインIDになります。パスワードを忘れたときは、このアドレスに再設定のメールが届きます。</p><button type="button" class="alnk" data-am="login">ログインにもどる</button>`],
     reset:['パスワードの再設定',`<p class="am">登録したメールアドレスに、新しいパスワードを決めるためのメールを送ります。</p><label class="af">メールアドレス<input id="a_em" type="email" autocomplete="email" inputmode="email" required></label><button class="apri" type="submit">再設定メールを送る</button>
       <p class="am">メールが届かないときは、迷惑メールのフォルダも見てください。</p><button type="button" class="alnk" data-am="login">ログインにもどる</button>`]}[mode];
-  const em=($('#a_em')||{}).value||'';
+  const em=($('#a_em')||{}).value||remEmail();
   el.innerHTML=`<form class="abox" id="af" novalidate><div class="abr">${logo}<div><b>BIKKIE</b><small>wan-nyan sukoyaka de are</small></div></div>${T[0]?`<h2>${T[0]}</h2>`:''}${msg?`<p class="amsg${ok?' ok':''}" role="alert">${esc(msg)}</p>`:''}${T[1]}</form>`;
   if($('#a_em'))$('#a_em').value=em;
   el.querySelectorAll('[data-am]').forEach(b=>b.addEventListener('click',()=>authView(b.dataset.am)));
@@ -751,6 +751,7 @@ function authView(mode,msg,ok){
     if(!e){authView(mode,'メールアドレスを入れてください');return}
     bt.disabled=true;bt.textContent='お待ちください…';
     try{
+      if(mode!=='reset'){const r=$('#a_rem'),on=!r||r.checked;remSave(on,e);try{await FB.a.setPersistence(FB.auth,on?FB.a.browserLocalPersistence:FB.a.browserSessionPersistence)}catch(er){}}
       if(mode==='login')await FB.a.signInWithEmailAndPassword(FB.auth,e,p);
       else if(mode==='signup'){if(p!==$('#a_pw2').value){authView('signup','確認用のパスワードが一致しません');return}
         if(!invCode&&!FB_ADMINS.includes(e.toLowerCase())){invPop('signup');bt.disabled=false;bt.textContent='アカウントを作る';return}
@@ -762,6 +763,10 @@ function authView(mode,msg,ok){
   });
   const fi=el.querySelector('input');if(fi&&!em)fi.focus();
 }
+const REMK='bikkie_login';
+function remOn(){try{const v=JSON.parse(localStorage.getItem(REMK)||'null');return !v||v.on!==false}catch(e){return true}}
+function remEmail(){try{const v=JSON.parse(localStorage.getItem(REMK)||'null');return v&&v.on!==false&&v.email||''}catch(e){return ''}}
+function remSave(on,email){try{localStorage.setItem(REMK,JSON.stringify(on?{on:true,email}:{on:false}))}catch(e){}}
 function authHide(){const el=$('#auth');if(el)el.hidden=true;document.body.classList.remove('locked')}
 function acctForm(){if(!fbUser)return;
   open('アカウント',`<div class="bkc"><h3>ログイン中</h3><p style="margin:0;font-weight:700;overflow-wrap:anywhere">${esc(fbUser.email||'')}</p><p class="hint" style="margin:0">ほかのスマホやパソコンでも、このメールアドレスとパスワードでログインすると同じ記録が見られます。</p></div>
