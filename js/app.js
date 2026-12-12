@@ -416,7 +416,7 @@ function hero(p){
     <div class="eds"><button class="edit" data-a="editpet">プロフィールを編集</button><div class="eds2"><button class="edit sm2" data-a="ppdf">PDFで保存</button><button class="edit sm2" data-a="pbk">ひとりバックアップ</button></div></div></div></div>
   <div class="stats">
     <div class="st"><small>年齢</small><b>${ag?esc(ag.t).replace(/([^\d]+)/g,'<span class="u">$1</span>'):'—'}</b><em>${ag?(human(ag.y,p.size,spOf(p))!==null?'人間でいうと約'+human(ag.y,p.size,spOf(p))+'歳（目安）':''):'誕生日を登録すると表示'}</em></div>
-    <div class="st"><small>体重</small><b>${w?(+w.kg).toFixed(2)+'<span class="u">kg</span>':'—'}</b><em>${ch===null?(w?md(w.date)+' 計測':'未記録'):`<span class="${ch>0?'up':ch<0?'dn':''}">前回比 ${ch>0?'+':''}${ch.toFixed(2)}kg</span>`}</em>${(()=>{const r=idealOf(p);return r&&r.kg?`<em class="idk">理想体重 ${r.kg}kg（${r.bf!=null?'体脂肪率から計算':'自動'}）</em>${bfWhy(p)?`<em class="idk">${esc(bfWhy(p))}</em>`:''}`:r&&r.growing?'<em class="idk">理想体重：成長期のため1歳ごろから表示</em>':''})()}</div>
+    <div class="st"><small>体重</small><b>${w?(+w.kg).toFixed(2)+'<span class="u">kg</span>':'—'}</b><em>${ch===null?(w?md(w.date)+' 計測':'未記録'):`<span class="${ch>0?'up':ch<0?'dn':''}">前回比 ${ch>0?'+':''}${ch.toFixed(2)}kg</span>`}</em>${(()=>{const r=idealOf(p);return r&&r.kg?`<em class="idk">理想体重 ${r.kg}kg（${r.frame?'体格から計算':r.bf!=null?'体脂肪率から計算':'自動'}）</em>${bfWhy(p)?`<em class="idk">${esc(bfWhy(p))}</em>`:''}`:r&&r.growing?'<em class="idk">理想体重：成長期のため1歳ごろから表示</em>':''})()}</div>
     <div class="st bd">${ring}<div><small>お誕生日まで</small><b>${bd?(bd.d===0?'今日！':'<span class="u">あと</span>'+bd.d+'<span class="u">日</span>'):'—'}</b><em>${bd?(bd.d===0?bd.n+'歳おめでとう':md(bd.k)+'で'+bd.n+'歳'):'誕生日を登録すると表示'}</em></div></div>
   </div>
   <div class="body">${pills.map(x=>`<span class="pill">${x[0]}<b>${esc(x[1])}${x[2]}</b></span>`).join('')}${(()=>{const F=feedCalc(p);return F.skip?'':F.ok?`<button class="pill fd" data-a="feed" aria-label="ごはんの適正量の計算をみる">適正量（目安）<b>${F.gDay?F.gDay+'g／日・':''}${F.der}kcal</b></button>`:`<button class="pill fd" data-a="feed">適正量（目安）<b>${esc(F.why)}</b></button>`})()}${notes.map(n=>`<span class="pill wide">${esc(n)}</span>`).join('')}${pills.length?'':'<span class="pill">体高・体長・胸囲などは「プロフィールを編集」から登録できます</span>'}</div>`;
@@ -958,6 +958,10 @@ function bfWhy(p){if(spOf(p)!=='dog'||bfOf(p)!==null)return '';const PC=+p.waist
   if(!['オス','メス'].includes(p.sex))return '性別を登録すると、体脂肪率から計算します';
   return 'ウエストとひざ〜かかとの数値をもう一度確認してください（体脂肪率が'+Math.round(p.sex==='オス'?-1.4*HS+0.77*PC+4:-1.7*HS+0.93*PC+5)+'%と出たため使っていません）'}
 const BFIDEAL=20;
+/* 体格からの理想体重（BIKKIE独自の目安）：胸囲と体長を円柱とみなした重さ×0.9、体脂肪率で半分だけ補正、品種かサイズの範囲（±20%）に収める */
+function frameKg(p,R){if(spOf(p)!=='dog')return null;const C=+p.chest,L=+p.length;if(!(C>0&&L>0))return null;
+  let kg=C*C*L/(4*Math.PI)/1000*.9;const bf=bfOf(p);if(bf!==null)kg*=Math.sqrt((1-bf/100)/(1-BFIDEAL/100));
+  if(R)kg=Math.min(R[1]*1.2,Math.max(R[0]*.8,kg));return kg}
 function idealOf(p){return memo('i'+p.id,()=>idealOf0(p))}
 function idealOf0(p){
   const sp=spOf(p);if(sp!=='dog'&&sp!=='cat')return null;
@@ -968,14 +972,15 @@ function idealOf0(p){
   let R=(BW[sp]||{})[p.breed],src=p.breed&&R?p.breed+'の目安':null;
   if(!R&&sp==='dog'&&SZW[p.size]){R=SZW[p.size];src=p.size+'犬の目安'}
   if(!R&&sp==='cat'){R=[3,5.5];src='猫の一般的な目安'}
-  const W=weights(p.id),w=W[W.length-1],bcs=+p.bcs,bf=bfOf(p);let kg,how;
-  if(w&&bf!==null){kg=+w.kg*(1-bf/100)/(1-BFIDEAL/100);how='ウエストと足の長さから出した体脂肪率（約'+bf+'%）をもとに、体脂肪'+BFIDEAL+'%になる体重として計算'}
+  const W=weights(p.id),w=W[W.length-1],bcs=+p.bcs,bf=bfOf(p),fk=frameKg(p,R);let kg,how,frame=false;
+  if(fk!==null){kg=fk;frame=true;how='胸囲と体長から出した体格の重さを、'+(bf!==null?'体脂肪率（約'+bf+'%）で調整し、':'')+(R?src+'に合わせて':'')+'計算（BIKKIE独自の目安）'}
+  else if(w&&bf!==null){kg=+w.kg*(1-bf/100)/(1-BFIDEAL/100);how='ウエストと足の長さから出した体脂肪率（約'+bf+'%）をもとに、体脂肪'+BFIDEAL+'%になる体重として計算'}
   else if(w&&bcs){kg=+w.kg/BCSF[bcs];how=bcs===3?'体型が「理想」なので、いまの体重':'いまの体重と体型「'+BCS[bcs]+'」から計算'}
   else if(w&&R){kg=Math.min(R[1],Math.max(R[0],+w.kg));how='体型が未登録のため、いまの体重を'+src+'の範囲に合わせた値'}
   else if(w){kg=+w.kg;how='いまの体重'}
   else if(R){kg=(R[0]+R[1])/2;how=src+'の中間'}
   else return {why:'体重か品種・サイズを登録すると表示します'};
-  return {kg:Math.round(kg*10)/10,range:R,src,how,bf:w&&bf!==null?bf:null}}
+  return {kg:Math.round(kg*10)/10,range:R,src,how,frame,bf:w&&bf!==null?bf:null}}
 const IK=p=>{const r=idealOf(p);return r&&r.kg?r.kg:''};
 
 /* ----- 1日に必要なカロリーと適正量（目安） ----- */
@@ -998,7 +1003,7 @@ function feedCalc0(p){
   if(!w)return {ok:false,why:'体重を記録すると計算できます'};
   if(!p.birth)return {ok:false,why:'誕生日を登録すると計算できます'};
   const B=pd(p.birth),N=new Date();let mo=(N.getFullYear()-B.getFullYear())*12+N.getMonth()-B.getMonth();if(N.getDate()<B.getDate())mo--;mo=Math.max(0,mo);
-  const bcs=+p.bcs||3,IKv=IK(p),bf=(idealOf(p)||{}).bf??null,useIdeal=!!IKv&&(bf!==null||(!!+p.bcs&&bcs!==3)),kg=useIdeal?IKv:+w.kg;
+  const bcs=+p.bcs||3,IKv=IK(p),I0=idealOf(p)||{},bf=I0.bf??null,frame=!!I0.frame,useIdeal=!!IKv&&(frame||bf!==null||(!!+p.bcs&&bcs!==3)),kg=useIdeal?IKv:+w.kg;
   const bAdj=useIdeal?1:({1:1.2,2:1.1,3:1,4:.9,5:.8}[bcs]||1);
   const [lf,lfl]=lifeOf(p,sp,mo),a=ACT.find(x=>x[0]===p.act)||ACT[1],e=APP.find(x=>x[0]===p.app)||APP[1];
   const rer=70*Math.pow(kg,.75),base=rer*lf*bAdj,der=base*a[2]*e[2];
@@ -1009,7 +1014,7 @@ function feedCalc0(p){
     if(all){const cur=it.reduce((s,x)=>s+x.g*tm*x.kc/100,0),r=der/cur;it.forEach(x=>{x.day=x.g*tm*r})}
     else{const share=der/it.length;it.forEach(x=>{x.day=share/x.kc*100})}
     it.forEach(x=>{x.day=Math.round(x.day);x.meal=Math.round(x.day/tm)});tot=it.reduce((s,x)=>s+x.day,0)}
-  return {ok:true,sp,kg,useIdeal,bf,wkg:+w.kg,bcs,bAdj,mo,lf,lfl,act:a,app:e,rer,base,der:Math.round(der),tm,items:it,gDay:tot}}
+  return {ok:true,sp,kg,useIdeal,bf,frame,wkg:+w.kg,bcs,bAdj,mo,lf,lfl,act:a,app:e,rer,base,der:Math.round(der),tm,items:it,gDay:tot}}
 const feedJudge=(g,F)=>{if(!F||!F.ok||!F.gDay||!g)return null;const r=g/F.gDay;return r<.85?['少なめ','lo',r]:r>1.15?['多め','hi',r]:['適正','ok',r]};
 function feedInfo(){const p=S.pets[S.cur];if(!p)return;const F=feedCalc(p);
   if(!F.ok){open('ごはんの適正量（目安）',`<p>${esc(F.why)}。</p>`,null);return}
@@ -1019,7 +1024,7 @@ function feedInfo(){const p=S.pets[S.cur];if(!p)return;const F=feedCalc(p);
   ${F.items.length?`<table class="fdt"><thead><tr><th>フード</th><th>100gあたり</th><th>1日</th><th>1回（${F.tm}回）</th></tr></thead><tbody>${F.items.map(x=>`<tr><td>${esc(x.n)}${x.t?'（'+esc(x.t)+'）':''}</td><td>${x.kc}kcal<small>${x.own?'入力した値':'自動（目安）'}</small></td><td><b>${x.day}g</b></td><td>${x.meal}g</td></tr>`).join('')}</tbody></table>`:'<p class="hint">プロフィールにフードを登録すると、グラム数で表示します。</p>'}
   <h3>計算のしかた</h3>
   <ol class="fdc">
-   <li>${F.useIdeal?(F.bf!==null?`ウエストと足の長さから出した体脂肪率（約${F.bf}%）をもとに、理想体重 <b>${F.kg}kg</b> で計算`:`体型が「${BCS[F.bcs]}」なので、理想体重 <b>${F.kg}kg</b> で計算`):`体重 <b>${F.kg}kg</b>`}で、休んでいるときに使うカロリー：70×体重<sup>0.75</sup>＝<b>${r1(F.rer)}kcal</b></li>
+   <li>${F.useIdeal?(F.frame?`体格（胸囲・体長${F.bf!==null?'・体脂肪率':''}）から出した理想体重 <b>${F.kg}kg</b> で計算`:F.bf!==null?`ウエストと足の長さから出した体脂肪率（約${F.bf}%）をもとに、理想体重 <b>${F.kg}kg</b> で計算`:`体型が「${BCS[F.bcs]}」なので、理想体重 <b>${F.kg}kg</b> で計算`):`体重 <b>${F.kg}kg</b>`}で、休んでいるときに使うカロリー：70×体重<sup>0.75</sup>＝<b>${r1(F.rer)}kcal</b></li>
    <li>${esc(F.lfl)}の係数 <b>×${F.lf}</b>${F.bAdj!==1?`、体型「${BCS[F.bcs]}」の調整 <b>×${F.bAdj}</b>`:''} → ${r1(F.base)}kcal</li>
    <li>この子の個性：運動量「${F.act[1]}」<b>×${F.act[2]}</b>、食べる量「${F.app[1]}」<b>×${F.app[2]}</b> → <b>${F.der}kcal</b></li>
    ${F.items.length?`<li>${F.items.every(x=>x.g)?'いまのフードの混ぜ方（1回の量の割合）のまま':'カロリーをフードの数で等分して'}、それぞれのグラム数にしています</li>`:''}
@@ -1244,7 +1249,7 @@ function petForm(p){
   <fieldset id="sizebox"${spOf(p)==='dog'?'':' hidden'}><legend>サイズ（年齢換算に使用）</legend>${seg('size',[['超小型','超小型（〜4kg）'],['小型','小型（〜10kg）'],['中型','中型（〜25kg）'],['大型','大型（25kg〜）']],p.size||'')}</fieldset>
   <div class="r2" id="coatbox">${coatField(spOf(p),p.coat,p.hair)}</div>
   <div class="r3"><label>体高（cm）<input type="number" step="0.1" min="0" id="p_height" value="${esc(p.height||'')}"></label><label>体長（cm）<input type="number" step="0.1" min="0" id="p_length" value="${esc(p.length||'')}"></label><label>胸囲（cm）<input type="number" step="0.1" min="0" id="p_chest" value="${esc(p.chest||'')}"></label><label>首回り（cm）<input type="number" step="0.1" min="0" id="p_neck" value="${esc(p.neck||'')}"></label>${isNew?`<label>いまの体重（kg）<input type="number" step="0.01" min="0" id="p_kg"></label>`:''}</div>
-  <fieldset id="msbox"${spOf(p)==='dog'?'':' hidden'}><legend>理想体重の計算用（犬）</legend><div class="r2"><label>ウエスト（cm）<input type="number" step="0.1" min="0" id="p_waist" value="${esc(p.waist||'')}"></label><label>ひざ〜かかと（cm）<input type="number" step="0.1" min="0" id="p_hock" value="${esc(p.hock||'')}"></label></div><p class="hint" style="margin:4px 0 0">ウエストは、後ろ足のつけ根の前（いちばんくびれたあたり）を1周。長さは後ろ足のひざのお皿からかかとまで。2つと性別がそろうと、体脂肪率から理想体重を計算します。</p></fieldset>
+  <fieldset id="msbox"${spOf(p)==='dog'?'':' hidden'}><legend>理想体重の計算用（犬）</legend><div class="r2"><label>ウエスト（cm）<input type="number" step="0.1" min="0" id="p_waist" value="${esc(p.waist||'')}"></label><label>ひざ〜かかと（cm）<input type="number" step="0.1" min="0" id="p_hock" value="${esc(p.hock||'')}"></label></div><p class="hint" style="margin:4px 0 0">ウエストは、後ろ足のつけ根の前（いちばんくびれたあたり）を1周。長さは後ろ足のひざのお皿からかかとまで。上の胸囲・体長とあわせて、理想体重を計算します。</p></fieldset>
   <fieldset><legend>体型（ボディコンディション）</legend>${seg('bcs',[1,2,3,4,5].map(b=>[b,b+' '+BCS[b]]),p.bcs||'')}</fieldset>
   <div class="r2"><label>かかりつけ病院<input id="p_vet" value="${esc(p.vet||'')}"></label><label>病院の電話<input type="tel" id="p_vettel" value="${esc(p.vettel||'')}"></label></div>
   <label>マイクロチップ番号<input id="p_chip" value="${esc(p.chip||'')}"></label>
