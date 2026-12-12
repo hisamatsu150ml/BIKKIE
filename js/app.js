@@ -409,7 +409,7 @@ function hero(p){
   const ch=w&&w0?+(w.kg-w0.kg).toFixed(2):null;
   const pr=bd?1-bd.d/365:0,C=2*Math.PI*25;
   const ring=`<svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="25" fill="none" stroke="var(--ln)" stroke-width="6"/><circle cx="29" cy="29" r="25" fill="none" stroke="var(--meal)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*pr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)"/>${bd&&bd.d===0?'<circle cx="29" cy="29" r="9" fill="var(--meal)"/>':''}</svg>`;
-  const pills=[['出身地',p.pref,''],['体高',p.height,'cm'],['体長',p.length,'cm'],['胸囲',p.chest,'cm'],['首回り',p.neck,'cm'],['体型',BCS[+p.bcs]&&(p.bcs+' '+BCS[+p.bcs]),''],['マイクロチップ',p.chip,''],['かかりつけ',p.vet&&(p.vet+(p.vettel?'（'+p.vettel+'）':'')),''],['フード',foodStr(p),''],['ごはん',(()=>{const t=(+p.g1||0)+(+p.g2||0)+(+p.gx||0);return [t?t+'g':'',p.times?'1日'+p.times+'回':''].filter(Boolean).join('×')})(),'']].filter(x=>x[1]!==undefined&&x[1]!==''&&x[1]!==null&&x[1]!==0&&x[1]!==false);
+  const pills=[['出身地',p.pref,''],['体高',p.height,'cm'],['体長',p.length,'cm'],['胸囲',p.chest,'cm'],['首回り',p.neck,'cm'],['ウエスト',p.waist,'cm'],['ひざ〜かかと',p.hock,'cm'],['体脂肪率（目安）',bfOf(p),'%'],['体型',BCS[+p.bcs]&&(p.bcs+' '+BCS[+p.bcs]),''],['マイクロチップ',p.chip,''],['かかりつけ',p.vet&&(p.vet+(p.vettel?'（'+p.vettel+'）':'')),''],['フード',foodStr(p),''],['ごはん',(()=>{const t=(+p.g1||0)+(+p.g2||0)+(+p.gx||0);return [t?t+'g':'',p.times?'1日'+p.times+'回':''].filter(Boolean).join('×')})(),'']].filter(x=>x[1]!==undefined&&x[1]!==''&&x[1]!==null&&x[1]!==0&&x[1]!==false);
   const notes=[p.allergy&&'アレルギー・持病：'+p.allergy,p.memo].filter(Boolean);
   return `<div class="who">${avatar(p)}<div><h1>${esc(p.name)}</h1>
     <p class="meta">${[p.breed,p.sex&&(p.sex+(p.neuter==='済'?(p.sex==='メス'?'（避妊済）':'（去勢済）'):p.neuter==='未'?(p.sex==='メス'?'（未避妊）':'（未去勢）'):'')),...[p.coat,p.hair].map(x=>x&&String(x).replace(/（.*?）/g,'')),spOf(p)==='dog'&&p.size].filter(Boolean).map(esc).join('<span>／</span>')||'プロフィール未入力'}</p>
@@ -691,7 +691,7 @@ function profileHTML(p){
   return `<style>${REPCSS}</style><div class="rp pf">${repHead('プロフィール',today().replace(/-/g,'/')+' 時点')}
   <div class="rp-p">${avatar(p)}<div><b>${esc(p.name)}</b><small>${esc([p.breed,sp==='dog'?'犬':'猫',p.sex].filter(Boolean).join('／'))}</small></div></div>
   <h3>基本情報</h3>${kv([['種類・品種',p.breed],['性別',p.sex],['避妊・去勢',neu],['誕生日',p.birth&&p.birth.replace(/-/g,'/')],['年齢',ag&&ag.t],['人間でいうと',has(hu)?'約'+hu+'歳（目安）':''],['サイズ',sp==='dog'?p.size:''],['出身地',p.pref],['毛色',p.coat],['毛並み',p.hair]],3)}
-  <div class="pg2"><div><h3>からだ</h3>${kv([['最新体重',w?(+w.kg).toFixed(2)+'kg（'+w.date.slice(5).replace('-','/')+'）':''],['理想体重',IK(p)?IK(p)+'kg（自動）':''],['体型',p.bcs&&p.bcs+' '+BCS[+p.bcs]],['体高',cm(p.height)],['体長',cm(p.length)],['胸囲',cm(p.chest)],['首回り',cm(p.neck)]],2,'nb')}</div>
+  <div class="pg2"><div><h3>からだ</h3>${kv([['最新体重',w?(+w.kg).toFixed(2)+'kg（'+w.date.slice(5).replace('-','/')+'）':''],['理想体重',IK(p)?IK(p)+'kg（自動）':''],['体型',p.bcs&&p.bcs+' '+BCS[+p.bcs]],['体高',cm(p.height)],['体長',cm(p.length)],['胸囲',cm(p.chest)],['首回り',cm(p.neck)],['ウエスト',cm(p.waist)],['ひざ〜かかと',cm(p.hock)],['体脂肪率（目安）',bfOf(p)!==null?bfOf(p)+'%':'']],2,'nb')}</div>
   <div><h3>ごはん</h3>${food}${(()=>{const F=feedCalc(p);return F.ok?`<p class="pno" style="margin-top:6px"><b>適正量（目安）</b>：1日 ${F.der}kcal${F.gDay?`・フード ${F.gDay}g（${F.items.map(x=>esc(x.n)+' '+x.day+'g').join('、')}）`:''}　運動量「${F.act[1]}」・食べる量「${F.app[1]}」で計算</p>`:''})()}</div></div>
   <h3>健康・連絡先</h3>${kv([['かかりつけ病院',p.vet],['病院の電話',p.vettel],['マイクロチップ',p.chip],['アレルギー・持病',p.allergy]],2,'wide')}
   ${p.memo?`<h3>メモ</h3><div class="rmemo">${esc(p.memo)}</div>`:''}
@@ -950,6 +950,10 @@ const BW={dog:{'トイ・プードル':[2,4],'チワワ':[1.5,3],'ミニチュ�
  cat:{'日本猫':[3,5.5],'スコティッシュ・フォールド':[3,6],'マンチカン':[2.5,4.5],'アメリカン・ショートヘア':[3.5,7],'ブリティッシュ・ショートヘア':[4,8],'ラグドール':[4.5,9],'ノルウェージャン・フォレスト・キャット':[4,9],'メイン・クーン':[5,11],'ロシアンブルー':[3,5.5],'ベンガル':[3.5,7],'シャム':[2.5,5],'ペルシャ':[3,6.5],'ヒマラヤン':[3,6],'エキゾチック・ショートヘア':[3,6.5],'ミヌエット':[2.5,4.5],'サイベリアン':[4.5,9],'ソマリ':[3,5],'アビシニアン':[3,5],'ラガマフィン':[4.5,9],'シンガプーラ':[2,3.5],'バーマン':[3,7],'トンキニーズ':[2.5,5.5],'スフィンクス':[3,5.5],'デボン・レックス':[2.5,4.5],'セルカーク・レックス':[3,7]}};
 const SZW={'超小型':[1.5,4],'小型':[4,10],'中型':[10,25],'大型':[25,45]};
 const BCSF={1:.8,2:.9,3:1,4:1.15,5:1.3};
+/* 体脂肪率（犬・Mawby ほか 2004）：ウエスト＝骨盤まわり、ひざ〜かかと（cm） */
+function bfOf(p){if(spOf(p)!=='dog')return null;const PC=+p.waist,HS=+p.hock;if(!(PC>0&&HS>0)||!['オス','メス'].includes(p.sex))return null;
+  const v=p.sex==='オス'?-1.4*HS+0.77*PC+4:-1.7*HS+0.93*PC+5;return v>=5&&v<=60?Math.round(v*10)/10:null}
+const BFIDEAL=20;
 function idealOf(p){return memo('i'+p.id,()=>idealOf0(p))}
 function idealOf0(p){
   const sp=spOf(p);if(sp!=='dog'&&sp!=='cat')return null;
@@ -960,13 +964,14 @@ function idealOf0(p){
   let R=(BW[sp]||{})[p.breed],src=p.breed&&R?p.breed+'の目安':null;
   if(!R&&sp==='dog'&&SZW[p.size]){R=SZW[p.size];src=p.size+'犬の目安'}
   if(!R&&sp==='cat'){R=[3,5.5];src='猫の一般的な目安'}
-  const W=weights(p.id),w=W[W.length-1],bcs=+p.bcs;let kg,how;
-  if(w&&bcs){kg=+w.kg/BCSF[bcs];how=bcs===3?'体型が「理想」なので、いまの体重':'いまの体重と体型「'+BCS[bcs]+'」から計算'}
+  const W=weights(p.id),w=W[W.length-1],bcs=+p.bcs,bf=bfOf(p);let kg,how;
+  if(w&&bf!==null){kg=+w.kg*(1-bf/100)/(1-BFIDEAL/100);how='ウエストと足の長さから出した体脂肪率（約'+bf+'%）をもとに、体脂肪'+BFIDEAL+'%になる体重として計算'}
+  else if(w&&bcs){kg=+w.kg/BCSF[bcs];how=bcs===3?'体型が「理想」なので、いまの体重':'いまの体重と体型「'+BCS[bcs]+'」から計算'}
   else if(w&&R){kg=Math.min(R[1],Math.max(R[0],+w.kg));how='体型が未登録のため、いまの体重を'+src+'の範囲に合わせた値'}
   else if(w){kg=+w.kg;how='いまの体重'}
   else if(R){kg=(R[0]+R[1])/2;how=src+'の中間'}
   else return {why:'体重か品種・サイズを登録すると表示します'};
-  return {kg:Math.round(kg*10)/10,range:R,src,how}}
+  return {kg:Math.round(kg*10)/10,range:R,src,how,bf:w&&bf!==null?bf:null}}
 const IK=p=>{const r=idealOf(p);return r&&r.kg?r.kg:''};
 
 /* ----- 1日に必要なカロリーと適正量（目安） ----- */
@@ -989,7 +994,7 @@ function feedCalc0(p){
   if(!w)return {ok:false,why:'体重を記録すると計算できます'};
   if(!p.birth)return {ok:false,why:'誕生日を登録すると計算できます'};
   const B=pd(p.birth),N=new Date();let mo=(N.getFullYear()-B.getFullYear())*12+N.getMonth()-B.getMonth();if(N.getDate()<B.getDate())mo--;mo=Math.max(0,mo);
-  const bcs=+p.bcs||3,IKv=IK(p),useIdeal=!!IKv&&!!+p.bcs&&bcs!==3,kg=useIdeal?IKv:+w.kg;
+  const bcs=+p.bcs||3,IKv=IK(p),bf=(idealOf(p)||{}).bf??null,useIdeal=!!IKv&&(bf!==null||(!!+p.bcs&&bcs!==3)),kg=useIdeal?IKv:+w.kg;
   const bAdj=useIdeal?1:({1:1.2,2:1.1,3:1,4:.9,5:.8}[bcs]||1);
   const [lf,lfl]=lifeOf(p,sp,mo),a=ACT.find(x=>x[0]===p.act)||ACT[1],e=APP.find(x=>x[0]===p.app)||APP[1];
   const rer=70*Math.pow(kg,.75),base=rer*lf*bAdj,der=base*a[2]*e[2];
@@ -1000,7 +1005,7 @@ function feedCalc0(p){
     if(all){const cur=it.reduce((s,x)=>s+x.g*tm*x.kc/100,0),r=der/cur;it.forEach(x=>{x.day=x.g*tm*r})}
     else{const share=der/it.length;it.forEach(x=>{x.day=share/x.kc*100})}
     it.forEach(x=>{x.day=Math.round(x.day);x.meal=Math.round(x.day/tm)});tot=it.reduce((s,x)=>s+x.day,0)}
-  return {ok:true,sp,kg,useIdeal,wkg:+w.kg,bcs,bAdj,mo,lf,lfl,act:a,app:e,rer,base,der:Math.round(der),tm,items:it,gDay:tot}}
+  return {ok:true,sp,kg,useIdeal,bf,wkg:+w.kg,bcs,bAdj,mo,lf,lfl,act:a,app:e,rer,base,der:Math.round(der),tm,items:it,gDay:tot}}
 const feedJudge=(g,F)=>{if(!F||!F.ok||!F.gDay||!g)return null;const r=g/F.gDay;return r<.85?['少なめ','lo',r]:r>1.15?['多め','hi',r]:['適正','ok',r]};
 function feedInfo(){const p=S.pets[S.cur];if(!p)return;const F=feedCalc(p);
   if(!F.ok){open('ごはんの適正量（目安）',`<p>${esc(F.why)}。</p>`,null);return}
@@ -1010,7 +1015,7 @@ function feedInfo(){const p=S.pets[S.cur];if(!p)return;const F=feedCalc(p);
   ${F.items.length?`<table class="fdt"><thead><tr><th>フード</th><th>100gあたり</th><th>1日</th><th>1回（${F.tm}回）</th></tr></thead><tbody>${F.items.map(x=>`<tr><td>${esc(x.n)}${x.t?'（'+esc(x.t)+'）':''}</td><td>${x.kc}kcal<small>${x.own?'入力した値':'自動（目安）'}</small></td><td><b>${x.day}g</b></td><td>${x.meal}g</td></tr>`).join('')}</tbody></table>`:'<p class="hint">プロフィールにフードを登録すると、グラム数で表示します。</p>'}
   <h3>計算のしかた</h3>
   <ol class="fdc">
-   <li>${F.useIdeal?`体型が「${BCS[F.bcs]}」なので、理想体重 <b>${F.kg}kg</b> で計算`:`体重 <b>${F.kg}kg</b>`}で、休んでいるときに使うカロリー：70×体重<sup>0.75</sup>＝<b>${r1(F.rer)}kcal</b></li>
+   <li>${F.useIdeal?(F.bf!==null?`ウエストと足の長さから出した体脂肪率（約${F.bf}%）をもとに、理想体重 <b>${F.kg}kg</b> で計算`:`体型が「${BCS[F.bcs]}」なので、理想体重 <b>${F.kg}kg</b> で計算`):`体重 <b>${F.kg}kg</b>`}で、休んでいるときに使うカロリー：70×体重<sup>0.75</sup>＝<b>${r1(F.rer)}kcal</b></li>
    <li>${esc(F.lfl)}の係数 <b>×${F.lf}</b>${F.bAdj!==1?`、体型「${BCS[F.bcs]}」の調整 <b>×${F.bAdj}</b>`:''} → ${r1(F.base)}kcal</li>
    <li>この子の個性：運動量「${F.act[1]}」<b>×${F.act[2]}</b>、食べる量「${F.app[1]}」<b>×${F.app[2]}</b> → <b>${F.der}kcal</b></li>
    ${F.items.length?`<li>${F.items.every(x=>x.g)?'いまのフードの混ぜ方（1回の量の割合）のまま':'カロリーをフードの数で等分して'}、それぞれのグラム数にしています</li>`:''}
@@ -1235,6 +1240,7 @@ function petForm(p){
   <fieldset id="sizebox"${spOf(p)==='dog'?'':' hidden'}><legend>サイズ（年齢換算に使用）</legend>${seg('size',[['超小型','超小型（〜4kg）'],['小型','小型（〜10kg）'],['中型','中型（〜25kg）'],['大型','大型（25kg〜）']],p.size||'')}</fieldset>
   <div class="r2" id="coatbox">${coatField(spOf(p),p.coat,p.hair)}</div>
   <div class="r3"><label>体高（cm）<input type="number" step="0.1" min="0" id="p_height" value="${esc(p.height||'')}"></label><label>体長（cm）<input type="number" step="0.1" min="0" id="p_length" value="${esc(p.length||'')}"></label><label>胸囲（cm）<input type="number" step="0.1" min="0" id="p_chest" value="${esc(p.chest||'')}"></label><label>首回り（cm）<input type="number" step="0.1" min="0" id="p_neck" value="${esc(p.neck||'')}"></label>${isNew?`<label>いまの体重（kg）<input type="number" step="0.01" min="0" id="p_kg"></label>`:''}</div>
+  <fieldset id="msbox"${spOf(p)==='dog'?'':' hidden'}><legend>理想体重の計算用（犬）</legend><div class="r2"><label>ウエスト（cm）<input type="number" step="0.1" min="0" id="p_waist" value="${esc(p.waist||'')}"></label><label>ひざ〜かかと（cm）<input type="number" step="0.1" min="0" id="p_hock" value="${esc(p.hock||'')}"></label></div><p class="hint" style="margin:4px 0 0">ウエストは、後ろ足のつけ根の前（いちばんくびれたあたり）を1周。長さは後ろ足のひざのお皿からかかとまで。2つと性別がそろうと、体脂肪率から理想体重を計算します。</p></fieldset>
   <fieldset><legend>体型（ボディコンディション）</legend>${seg('bcs',[1,2,3,4,5].map(b=>[b,b+' '+BCS[b]]),p.bcs||'')}</fieldset>
   <div class="r2"><label>かかりつけ病院<input id="p_vet" value="${esc(p.vet||'')}"></label><label>病院の電話<input type="tel" id="p_vettel" value="${esc(p.vettel||'')}"></label></div>
   <label>マイクロチップ番号<input id="p_chip" value="${esc(p.chip||'')}"></label>
@@ -1250,7 +1256,7 @@ function petForm(p){
     if(isNew&&!S.demo&&petList().length>=MAX){toast('登録できるのは'+MAX+'匹までです');return false}
     if(isNew&&S.demo){const keep=Object.values(S.presets).filter(x=>x.id!=='fpd');S.demo=false;S.pets={};S.ent={};S.sum={};S.tasks={...dbTasks};S.presets={...dbPresets};keep.forEach(x=>put('presets',x))}
     const num=id=>{const v=parseFloat(iv(id));return v>0?v:''};
-    const o={...p,id:p.id||'p'+nid(),icon:rv('icon')||'d2',name,breed:iv('p_breed'),birth:iv('p_birth'),pref:iv('p_pref'),sex:rv('sex'),neuter:[].includes(spOf({icon:rv('icon')}))?'':rv('neu'),size:spOf({icon:rv('icon')})==='dog'?rv('size'):'',coat:iv('p_coat'),hair:iv('p_hair'),height:num('p_height'),length:num('p_length'),chest:num('p_chest'),neck:num('p_neck'),ideal:'',bcs:+rv('bcs')||'',vet:iv('p_vet'),vettel:iv('p_vettel'),chip:iv('p_chip'),...readFood(),act:rv('act')||'mid',app:rv('app')||'mid',allergy:iv('p_allergy'),memo:iv('p_memo'),photo:'',created:p.created||Date.now()};
+    const o={...p,id:p.id||'p'+nid(),icon:rv('icon')||'d2',name,breed:iv('p_breed'),birth:iv('p_birth'),pref:iv('p_pref'),sex:rv('sex'),neuter:[].includes(spOf({icon:rv('icon')}))?'':rv('neu'),size:spOf({icon:rv('icon')})==='dog'?rv('size'):'',coat:iv('p_coat'),hair:iv('p_hair'),height:num('p_height'),length:num('p_length'),chest:num('p_chest'),neck:num('p_neck'),waist:spOf({icon:rv('icon')})==='dog'?num('p_waist'):'',hock:spOf({icon:rv('icon')})==='dog'?num('p_hock'):'',ideal:'',bcs:+rv('bcs')||'',vet:iv('p_vet'),vettel:iv('p_vettel'),chip:iv('p_chip'),...readFood(),act:rv('act')||'mid',app:rv('app')||'mid',allergy:iv('p_allergy'),memo:iv('p_memo'),photo:'',created:p.created||Date.now()};
     const kg=isNew?num('p_kg'):'',pre=isNew&&$('#p_pre')&&$('#p_pre').checked,swap=!isNew&&$('#p_swap')&&$('#p_swap').checked&&$('#swapbox').style.display!=='none';
     S.cur=o.id;put('pets',o);subEnt();
     if(kg)put('ent',{id:'e'+nid(),pet:o.id,type:'weight',date:today(),time:nowT(),kg:+kg.toFixed(2),memo:'',ts:Date.now()});
@@ -1258,7 +1264,7 @@ function petForm(p){
     if(pre)PRESETS[spOf(o)].forEach(([n,c,k,u])=>put('tasks',{id:'t'+nid(),pet:o.id,name:n,cat:c,n:k,unit:u,next:'',memo:'',hist:[]}));
     if(isNew){S.tab='today';S.day=today();toast(name+'を登録しました')}else toast('保存しました');
   },isNew?null:()=>{const id=p.id;tasksOf(id).forEach(t=>del('tasks',t.id));delPetData(id);del('pets',id);S.cur=null;toast(p.name+'を削除しました')});
-  document.querySelectorAll('#mf input[name=icon]').forEach(r=>r.addEventListener('change',()=>{const sp=spOf({icon:rv('icon')}),L=COAT[sp];let c=iv('p_coat'),h=iv('p_hair');if(L){if(!L.c.includes(c))c='';if(!L.h.includes(h))h=''}else if(COAT.dog.c.includes(c)||COAT.cat.c.includes(c))c='';$('#coatbox').innerHTML=coatField(sp,c,h);let b=iv('p_breed');if(!(BREED[sp]||[]).includes(b))b='';$('#breedbox').innerHTML=breedField(sp,b);const ok=x=>(FOOD[sp]||[]).includes(x)?x:'';$('#sizebox').hidden=sp!=='dog';$('#neubox').hidden=[].includes(sp);if($('#prelab'))$('#prelab').textContent=presetLabel(sp);if($('#swapbox')){const ch=sp!==spOf(p)||offTasks(p.id,sp).length>0;$('#swapbox').style.display=ch?'flex':'none';$('#swaplab').textContent=swapLabel(p.id,sp)}const cf=readFood();cf.food=ok(cf.food);cf.food2=ok(cf.food2);for(const k of ['ft1','ft2','ftx'])if(!(FT[sp]||[]).includes(cf[k]))cf[k]='';$('#foodbox').innerHTML=foodField(sp,cf);$('#fpbox').innerHTML=fpBar(sp)}));
+  document.querySelectorAll('#mf input[name=icon]').forEach(r=>r.addEventListener('change',()=>{const sp=spOf({icon:rv('icon')}),L=COAT[sp];let c=iv('p_coat'),h=iv('p_hair');if(L){if(!L.c.includes(c))c='';if(!L.h.includes(h))h=''}else if(COAT.dog.c.includes(c)||COAT.cat.c.includes(c))c='';$('#coatbox').innerHTML=coatField(sp,c,h);let b=iv('p_breed');if(!(BREED[sp]||[]).includes(b))b='';$('#breedbox').innerHTML=breedField(sp,b);const ok=x=>(FOOD[sp]||[]).includes(x)?x:'';$('#sizebox').hidden=sp!=='dog';if($('#msbox'))$('#msbox').hidden=sp!=='dog';$('#neubox').hidden=[].includes(sp);if($('#prelab'))$('#prelab').textContent=presetLabel(sp);if($('#swapbox')){const ch=sp!==spOf(p)||offTasks(p.id,sp).length>0;$('#swapbox').style.display=ch?'flex':'none';$('#swaplab').textContent=swapLabel(p.id,sp)}const cf=readFood();cf.food=ok(cf.food);cf.food2=ok(cf.food2);for(const k of ['ft1','ft2','ftx'])if(!(FT[sp]||[]).includes(cf[k]))cf[k]='';$('#foodbox').innerHTML=foodField(sp,cf);$('#fpbox').innerHTML=fpBar(sp)}));
   watchFood();
   $('#fpbox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const sp=spOf({icon:rv('icon')});
     if(b.dataset.fpa){const x=S.presets[b.dataset.fpa];if(x){$('#foodbox').innerHTML=foodField(sp,x);toast('「'+x.name+'」を入れました')}}
