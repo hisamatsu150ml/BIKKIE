@@ -440,7 +440,7 @@ function tToday(p,E){
       <button class="ib" data-a="day" data-v="0"${day===today()?' disabled':''}>きょう</button>
       <button class="ib" data-a="day" data-v="1" aria-label="次の日"${day>=today()?' disabled':''}>▶</button></div>
     <div class="sumr">
-      <div class="sm"><small>ごはん${sg||sk?`<span style="float:right">おやつ ${[sg?sg+'g':'',sk?sk+'kcal':''].filter(Boolean).join('・')}</span>`:''}</small><b>${g}<span>g</span></b>${(()=>{const F=feedCalc(p),q=g?snEq(sk,F):0,j=feedJudge(g?g+q:0,F);return F.ok&&F.gDay?`<span class="fdg">適正 ${F.gDay}g${j?`<span class="fj ${j[1]}">${j[0]}</span>`:''}${j&&q?'<small>おやつ込み</small>':''}</span>`:''})()}</div>
+      <div class="sm"><small>${sg||sk?'ごはん＋おやつ':'ごはん'}</small><b>${rd1(g+sg)}<span>g</span></b>${(()=>{const F=feedCalc(p),q=g?snEq(sk,F):0,j=feedJudge(g?g+q:0,F);return F.ok&&F.gDay?`<span class="fdg">適正 ${F.gDay}g${j?`<span class="fj ${j[1]}">${j[0]}</span>`:''}</span>`:''})()}</div>
       <div class="sm"><small>おしっこ</small><b>${by('pee').length}<span>回</span></b></div>
       <div class="sm"><small>うんち</small><b>${by('poop').length}<span>回</span></b></div>
       <div class="sm"><small>体調</small><b style="font-size:18px">${cd?esc(LV[+cd.lv]||'—'):'—'}</b></div>
