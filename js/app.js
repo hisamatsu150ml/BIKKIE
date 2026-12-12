@@ -984,7 +984,7 @@ function idealOf0(p){
 const IK=p=>{const r=idealOf(p);return r&&r.kg?r.kg:''};
 
 /* ----- 1日に必要なカロリーと適正量（目安） ----- */
-const ACT=[['low','少なめ',.9],['mid','ふつう',1],['high','多め',1.2]];
+const ACT=[['low','少なめ',.8],['mid','ふつう',1],['high','多め',1.2]];
 const APP=[['small','小食',.95],['mid','ふつう',1],['big','大食い',1.05]];
 const FRESH=['ブッチ','ココグルメ','ペトコトフーズ'];
 function kcalDef(n,t,sp){if(t==='ウェット')return sp==='cat'?85:90;if(n==='手づくりごはん')return 130;if(n==='手づくり＋ドライフード')return 250;if(FRESH.includes(n))return 120;return sp==='cat'?380:360}
