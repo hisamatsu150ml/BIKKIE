@@ -416,7 +416,7 @@ function hero(p){
     <div class="eds"><button class="edit" data-a="editpet">プロフィールを編集</button><div class="eds2"><button class="edit sm2" data-a="ppdf">PDFで保存</button><button class="edit sm2" data-a="pbk">ひとりバックアップ</button></div></div></div></div>
   <div class="stats">
     <div class="st"><small>年齢</small><b>${ag?esc(ag.t).replace(/([^\d]+)/g,'<span class="u">$1</span>'):'—'}</b><em>${ag?(human(ag.y,p.size,spOf(p))!==null?'人間でいうと約'+human(ag.y,p.size,spOf(p))+'歳（目安）':''):'誕生日を登録すると表示'}</em></div>
-    <div class="st"><small>体重</small><b>${w?(+w.kg).toFixed(2)+'<span class="u">kg</span>':'—'}</b><em>${ch===null?(w?md(w.date)+' 計測':'未記録'):`<span class="${ch>0?'up':ch<0?'dn':''}">前回比 ${ch>0?'+':''}${ch.toFixed(2)}kg</span>`}</em>${(()=>{const r=idealOf(p);return r&&r.kg?`<em class="idk">理想体重 ${r.kg}kg（自動）</em>`:r&&r.growing?'<em class="idk">理想体重：成長期のため1歳ごろから表示</em>':''})()}</div>
+    <div class="st"><small>体重</small><b>${w?(+w.kg).toFixed(2)+'<span class="u">kg</span>':'—'}</b><em>${ch===null?(w?md(w.date)+' 計測':'未記録'):`<span class="${ch>0?'up':ch<0?'dn':''}">前回比 ${ch>0?'+':''}${ch.toFixed(2)}kg</span>`}</em>${(()=>{const r=idealOf(p);return r&&r.kg?`<em class="idk">理想体重 ${r.kg}kg（${r.bf!=null?'体脂肪率から計算':'自動'}）</em>${bfWhy(p)?`<em class="idk">${esc(bfWhy(p))}</em>`:''}`:r&&r.growing?'<em class="idk">理想体重：成長期のため1歳ごろから表示</em>':''})()}</div>
     <div class="st bd">${ring}<div><small>お誕生日まで</small><b>${bd?(bd.d===0?'今日！':'<span class="u">あと</span>'+bd.d+'<span class="u">日</span>'):'—'}</b><em>${bd?(bd.d===0?bd.n+'歳おめでとう':md(bd.k)+'で'+bd.n+'歳'):'誕生日を登録すると表示'}</em></div></div>
   </div>
   <div class="body">${pills.map(x=>`<span class="pill">${x[0]}<b>${esc(x[1])}${x[2]}</b></span>`).join('')}${(()=>{const F=feedCalc(p);return F.skip?'':F.ok?`<button class="pill fd" data-a="feed" aria-label="ごはんの適正量の計算をみる">適正量（目安）<b>${F.gDay?F.gDay+'g／日・':''}${F.der}kcal</b></button>`:`<button class="pill fd" data-a="feed">適正量（目安）<b>${esc(F.why)}</b></button>`})()}${notes.map(n=>`<span class="pill wide">${esc(n)}</span>`).join('')}${pills.length?'':'<span class="pill">体高・体長・胸囲などは「プロフィールを編集」から登録できます</span>'}</div>`;
@@ -953,6 +953,10 @@ const BCSF={1:.8,2:.9,3:1,4:1.15,5:1.3};
 /* 体脂肪率（犬・Mawby ほか 2004）：ウエスト＝骨盤まわり、ひざ〜かかと（cm） */
 function bfOf(p){if(spOf(p)!=='dog')return null;const PC=+p.waist,HS=+p.hock;if(!(PC>0&&HS>0)||!['オス','メス'].includes(p.sex))return null;
   const v=p.sex==='オス'?-1.4*HS+0.77*PC+4:-1.7*HS+0.93*PC+5;return v>=5&&v<=60?Math.round(v*10)/10:null}
+function bfWhy(p){if(spOf(p)!=='dog'||bfOf(p)!==null)return '';const PC=+p.waist,HS=+p.hock;if(!(PC>0)&&!(HS>0))return '';
+  if(!(PC>0&&HS>0))return 'ウエストとひざ〜かかとの両方を入れると、体脂肪率から計算します';
+  if(!['オス','メス'].includes(p.sex))return '性別を登録すると、体脂肪率から計算します';
+  return 'ウエストとひざ〜かかとの数値をもう一度確認してください（体脂肪率が'+Math.round(p.sex==='オス'?-1.4*HS+0.77*PC+4:-1.7*HS+0.93*PC+5)+'%と出たため使っていません）'}
 const BFIDEAL=20;
 function idealOf(p){return memo('i'+p.id,()=>idealOf0(p))}
 function idealOf0(p){
