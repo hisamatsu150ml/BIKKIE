@@ -46,7 +46,7 @@ const offTasks=(pid,sp)=>{const mine=PRESETS[sp].map(x=>x[0]);const others=Objec
 const swapLabel=(pid,sp)=>{const off=offTasks(pid,sp).map(t=>t.name);return 'ケア予定を'+SPN[sp]+'用に入れかえる'+(off.length?'（'+off.join('・')+'を外して、'+SPN[sp]+'用の予定を追加）':'（'+SPN[sp]+'用の予定を追加）')};
 const presetLabel=sp=>'よく使うケア予定（'+PRESETS[sp].map(x=>x[0]).join('・')+'）を追加する';
 
-const S={f:{sp:[],size:[],sex:[]},mode:'local',loading:false,demo:false,pets:{},ent:{},sum:{},tasks:{},presets:{},cur:null,tab:'today',day:today(),mon:today().slice(0,7),rng:90,q:''};
+const S={f:{sp:[],size:[],sex:[],pref:[]},mode:'local',loading:false,demo:false,pets:{},ent:{},sum:{},tasks:{},presets:{},cur:null,tab:'today',day:today(),mon:today().slice(0,7),rng:90,q:''};
 let chipFor=null,db=null,base='',entUnsub=null,entFor=null,dbTasks={},dbPresets={},obs=[];
 const LS='wanko-techo-v1',PREF='wanko-techo-pref';
 
@@ -54,25 +54,27 @@ const LS='wanko-techo-v1',PREF='wanko-techo-pref';
 function loadLocal(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
 function saveLocal(){if(S.mode!=='local'||S.demo)return;try{localStorage.setItem(LS,JSON.stringify({pets:S.pets,ent:S.ent,sum:S.sum,tasks:S.tasks,presets:S.presets}))}catch(e){}}
 function savePref(){try{localStorage.setItem(PREF,JSON.stringify({cur:S.cur,tab:S.tab,f:S.f}))}catch(e){}}
-const FG=[['sp','種類',[['dog','犬'],['cat','猫']]],['size','サイズ',[['超小型','超小型'],['小型','小型'],['中型','中型'],['大型','大型']]],['sex','性別',[['オス','オス'],['メス','メス']]]];
+const FG=[['sp','種類',[['dog','犬'],['cat','猫']]],['size','サイズ',[['超小型','超小型'],['小型','小型'],['中型','中型'],['大型','大型']]],['sex','性別',[['オス','オス'],['メス','メス']]],['pref','出身地',[]]];
+const PREFS=['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
 const fOn=()=>FG.some(([k])=>S.f[k].length);
-const petPass=p=>(!S.f.sp.length||S.f.sp.includes(spOf(p)))&&(!S.f.size.length||(spOf(p)==='dog'&&S.f.size.includes(p.size)))&&(!S.f.sex.length||S.f.sex.includes(p.sex));
-const fLabel=()=>FG.flatMap(([k,,o])=>o.filter(x=>S.f[k].includes(x[0])).map(x=>x[1])).join('・');
+const petPass=p=>(!S.f.sp.length||S.f.sp.includes(spOf(p)))&&(!S.f.size.length||(spOf(p)==='dog'&&S.f.size.includes(p.size)))&&(!S.f.sex.length||S.f.sex.includes(p.sex))&&(!S.f.pref.length||S.f.pref.includes(p.pref));
+const fLabel=()=>FG.flatMap(([k,,o])=>k==='pref'?S.f.pref:o.filter(x=>S.f[k].includes(x[0])).map(x=>x[1])).join('・');
 const grpOf=p=>{const sp=spOf(p);return sp==='dog'?(p.size?'犬・'+p.size:'犬（サイズ未設定）'):sp==='cat'?'猫':'その他'};
 const GORD=['犬・超小型','犬・小型','犬・中型','犬・大型','犬（サイズ未設定）','猫','その他'];
 function renderFilter(n,total){const b=$('#fltbtn');b.classList.toggle('on',fOn());b.textContent=fOn()?n+'匹｜'+fLabel():'絞り込み';b.title=fOn()?'絞り込み：'+fLabel():'絞り込み';
   const pn=$('#fpanel');if(pn.hidden)return;
-  pn.innerHTML=`<div>${FG.map(([k,lab,o])=>`<div class="fg"><b>${lab}</b>${o.map(([v,l])=>`<button type="button" data-a="fset" data-g="${k}" data-v="${esc(v)}" aria-pressed="${S.f[k].includes(v)}">${l}</button>`).join('')}</div>`).join('')}<div class="fft"><span>${total}匹中 ${n}匹を表示${S.f.size.length?'（サイズは犬だけに設定できます）':''}</span>${fOn()?'<button type="button" data-a="fclr">すべて解除</button>':''}</div></div>`}
+  const prefUsed=PREFS.filter(x=>Object.values(S.pets).some(p=>p.pref===x)||S.f.pref.includes(x));
+  pn.innerHTML=`<div>${FG.map(([k,lab,o])=>k==='pref'?`<div class="fg"><b>${lab}</b>${prefUsed.length?`<select id="fpref" aria-label="出身地でしぼりこむ"><option value="">すべて</option>${prefUsed.map(x=>`<option${S.f.pref.includes(x)?' selected':''}>${esc(x)}</option>`).join('')}</select>`:'<span class="hint" style="margin:0">プロフィールで出身地を登録すると選べます</span>'}</div>`:`<div class="fg"><b>${lab}</b>${o.map(([v,l])=>`<button type="button" data-a="fset" data-g="${k}" data-v="${esc(v)}" aria-pressed="${S.f[k].includes(v)}">${l}</button>`).join('')}</div>`).join('')}<div class="fft"><span>${total}匹中 ${n}匹を表示${S.f.size.length?'（サイズは犬だけに設定できます）':''}</span>${fOn()?'<button type="button" data-a="fclr">すべて解除</button>':''}</div></div>`}
 /* ----- months & daily stats (live detail: this month + last month; older: monthly summary, kept 25 years) ----- */
 const addM=(m,n)=>{const d=pd(m+'-01');d.setMonth(d.getMonth()+n);return dkey(d).slice(0,7)};
-const curM=()=>today().slice(0,7),prevM=()=>addM(curM(),-1),liveFrom=()=>prevM()+'-01',keepFrom=()=>addM(curM(),-299);
+const curM=()=>today().slice(0,7),prevM=()=>addM(curM(),-1),liveM=()=>addM(curM(),-2),isLiveDone=m=>m>=liveM()&&m<curM(),liveFrom=()=>liveM()+'-01',keepFrom=()=>addM(curM(),-299);
 let VER=0,DS={k:'',m:null};
 function statOf(L){
-  const s={ty:[],wn:0,lv:0,mg:0,mc:0,sg:0,pe:0,po:0,hd:[],kg:0},ts=new Set();
+  const s={ty:[],wn:0,lv:0,mg:0,mc:0,sg:0,sk:0,pe:0,po:0,hd:[],kg:0},ts=new Set();
   L.slice().sort((a,b)=>(a.time||'')<(b.time||'')?-1:1).forEach(e=>{
     ts.add(e.type==='meal'&&e.kind==='おやつ'?'snack':e.type);if(isWarn(e))s.wn=1;
     if(e.type==='meal'){if(e.kind==='おやつ')s.sg+=+e.g||0;else{s.mg+=+e.g||0;s.mc++}}
-    else if(e.type==='snack')s.sg+=+e.g||0;
+    else if(e.type==='snack'){s.sg+=+e.g||0;if(+e.kc>0)s.sk=rd1(s.sk+ +e.kc)}
     else if(e.type==='pee')s.pe++;
     else if(e.type==='poop'){s.po++;if(+e.hard)s.hd.push(Math.min(4,+e.hard))}
     else if(e.type==='cond'){if(+e.lv)s.lv=+e.lv}
@@ -87,8 +89,8 @@ function buildSum(pid,m,L,old){
 const sumsOf=pid=>Object.values(S.sum).filter(s=>s.pet===pid);
 const sumKey=(pid,m)=>pid+'|'+m;
 function dayStats(pid){
-  const k=pid+'|'+VER;if(DS.k===k)return DS.m;const m={},pm=prevM();
-  sumsOf(pid).forEach(s=>{if(s.month>=pm)return;for(const dd in s.days)m[s.month+'-'+dd]=s.days[dd]});
+  const k=pid+'|'+VER;if(DS.k===k)return DS.m;const m={},cm=curM();
+  sumsOf(pid).forEach(s=>{if(s.month>=cm)return;for(const dd in s.days)m[s.month+'-'+dd]=s.days[dd]});
   const by={};entsOf(pid).forEach(e=>{(by[e.date]=by[e.date]||[]).push(e)});for(const d in by)m[d]=statOf(by[d]);
   DS={k,m};return m}
 
@@ -110,19 +112,20 @@ async function saveDays(pid,dates){
     try{if(doc.items.length)await petCol(pid,'day').doc(d).set(doc);else await petCol(pid,'day').doc(d).delete()}catch(e){saveErr(e)}}}
 async function putEnt(o){const old=S.ent[o.id];S.ent[o.id]=o;render();const ds=[o.date,old&&old.date!==o.date?old.date:''];await saveDays(o.pet,ds);refreshPrev(o.pet,ds)}
 async function delEnt(id){const e=S.ent[id];if(!e)return;delete S.ent[id];render();await saveDays(e.pet,[e.date]);refreshPrev(e.pet,[e.date])}
-function refreshPrev(pid,dates){const pm=prevM();if(!dates.some(d=>d&&d.slice(0,7)===pm))return;
-  putSum(buildSum(pid,pm,entsOf(pid).filter(e=>e.date.slice(0,7)===pm),null))}
+function refreshPrev(pid,dates){const ds=dates.filter(d=>d&&isLiveDone(d.slice(0,7)));
+  new Set(ds.map(d=>d.slice(0,7))).forEach(m=>{const E=entsOf(pid),doc=buildSum(pid,m,E.filter(e=>e.date.slice(0,7)===m),S.sum[sumKey(pid,m)]);
+    ds.filter(d=>d.slice(0,7)===m&&!E.some(e=>e.date===d)).forEach(d=>{delete doc.days[d.slice(8)];doc.notes=doc.notes.filter(n=>n[0]!==d)});putSum(doc)})}
 async function putSum(doc){const k=sumKey(doc.pet,doc.month),old=S.sum[k];if(old&&sameDoc(old,doc))return;S.sum[k]=doc;
   if(S.demo)return;if(S.mode==='db'){try{await petCol(doc.pet,'sum').doc(doc.id).set(doc)}catch(e){saveErr(e)}}else saveLocal()}
-/* fold finished months into summaries; keep detail for this month and last month; drop summaries older than 25 years */
+/* fold finished months into summaries; keep detail for this month and the 2 months before; drop summaries older than 25 years */
 const sameDoc=(a,b)=>{const c=x=>{const{u,pet,...r}=x||{};return JSON.stringify(r)};return c(a)===c(b)};
 function archivePlan(pid){
-  const pm=prevM(),cut=keepFrom(),byM={};
-  entsOf(pid).forEach(e=>{const m=e.date.slice(0,7);if(m<pm)(byM[m]=byM[m]||[]).push(e)});
+  const lm=liveM(),cut=keepFrom(),byM={};
+  entsOf(pid).forEach(e=>{const m=e.date.slice(0,7);if(m<lm)(byM[m]=byM[m]||[]).push(e)});
   const sums=[],ids=[],dates=new Set();
   for(const m in byM){if(m>=cut)sums.push(buildSum(pid,m,byM[m],S.sum[sumKey(pid,m)]));byM[m].forEach(e=>{ids.push(e.id);dates.add(e.date)})}
-  const pl=entsOf(pid).filter(e=>e.date.slice(0,7)===pm);
-  if(pl.length){const d=buildSum(pid,pm,pl,null),o=S.sum[sumKey(pid,pm)];if(!o||!sameDoc(o,d))sums.push(d)}
+  for(let m=lm;m<curM();m=addM(m,1)){const pl=entsOf(pid).filter(e=>e.date.slice(0,7)===m);
+    if(pl.length){const o=S.sum[sumKey(pid,m)],d=buildSum(pid,m,pl,o||null);if(!o||!sameDoc(o,d))sums.push(d)}}
   const pf=pdfFrom();sums.forEach(d=>{if(d.month<pf)d.notes=[]});
   sumsOf(pid).filter(x=>x.month>=cut&&x.month<pf&&(x.notes||[]).length&&!sums.some(d=>d.month===x.month)).forEach(x=>sums.push({...x,notes:[]}));
   const prune=sumsOf(pid).filter(s=>s.month<cut).map(s=>s.month);
@@ -284,10 +287,46 @@ function syncKcal(){const box=$('#foodbox');if(!box)return;const sp=spOf({icon:r
 function watchFood(){const box=$('#foodbox');if(!box||box.dataset.w)return;box.dataset.w='1';syncKcal();box.addEventListener('change',syncKcal);box.addEventListener('click',()=>setTimeout(syncKcal,0));new MutationObserver(()=>syncKcal()).observe(box,{childList:true})}
 const readFood=()=>({food:iv('p_food'),ft1:rv('ft1'),g1:numv('p_g1'),k1:manualK(iv('p_food'))?numv('p_k1'):'',food2:iv('p_food2'),ft2:rv('ft2'),g2:numv('p_g2'),k2:manualK(iv('p_food2'))?numv('p_k2'):'',foodx:iv('p_foodx'),ftx:rv('ftx'),gx:numv('p_gx'),kx:numv('p_kx'),times:rv('times')});
 const FPMAX=5;
-function fpBar(sp){const L=Object.values(S.presets).sort((a,b)=>(a.created||0)-(b.created||0));const mine=L.filter(x=>x.sp===sp);
+function fpBar(sp){const L=Object.values(S.presets).filter(x=>x.kind!=='snack').sort((a,b)=>(a.created||0)-(b.created||0));const mine=L.filter(x=>x.sp===sp);
   return `<div class="fp"><div class="fph"><b>フードのプリセット</b><small>${L.length}/${FPMAX}件</small></div>
   ${mine.length?`<div class="fpl">${mine.map(x=>`<span class="fpc"><button type="button" data-fpa="${esc(x.id)}">${esc(x.name)}</button><button type="button" class="fpx" data-fpd="${esc(x.id)}" aria-label="${esc(x.name)}を削除">×</button></span>`).join('')}</div><p class="hint">押すと、フードの種類・量・回数がまとめて入ります。</p>`:`<p class="hint">${L.length?'この動物用のプリセットはまだありません。':'まだプリセットがありません。'}下のフードを入力して保存すると、ほかの子の登録で使い回せます。</p>`}
   ${L.length<FPMAX?`<div class="fps"><input id="fp_name" placeholder="プリセット名（例：中型・ネルソンズ×HEKA）" aria-label="プリセット名"><button type="button" class="eb" data-fps="1">いまのフードを保存</button></div>`:`<p class="hint">プリセットは${FPMAX}件まで。新しく保存するには、どれかを×で消してください。</p>`}</div>`}
+
+/* ----- おやつのプリセット（犬・猫で別々に10件まで） ----- */
+const SNPMAX=10,SNSP={dog:'犬',cat:'猫'},rd1=v=>Math.round(v*10)/10;
+const snpOf=sp=>Object.values(S.presets).filter(x=>x.kind==='snack'&&x.sp===sp).sort((a,b)=>(a.created||0)-(b.created||0));
+const snpLab=x=>[x.n?x.n+'個':'',x.g?x.g+'g':'',x.kc?x.kc+'kcal':''].filter(Boolean).join('・');
+const snpOpts=sps=>{const has=sps.some(sp=>snpOf(sp).length);return `<option value="">${has?'えらんでください':'まだ登録がありません（下で登録できます）'}</option>`+sps.map(sp=>{const L=snpOf(sp);if(!L.length)return '';const o=L.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${snpLab(x)?'（'+esc(snpLab(x))+'）':''}</option>`).join('');return sps.length>1?`<optgroup label="${SNSP[sp]||''}用">${o}</optgroup>`:o}).join('')};
+function snpBar(sp){const L=snpOf(sp);
+  return `<div class="fp"><div class="fph"><b>${SNSP[sp]||''}用のいつものおやつ</b><small>${L.length}/${SNPMAX}件</small></div>
+  ${L.length?`<div class="fpl">${L.map(x=>`<span class="fpc"><button type="button" data-snpa="${esc(x.id)}">${esc(x.name)}</button><button type="button" class="fpx" data-snpd="${esc(x.id)}" aria-label="${esc(x.name)}を削除">×</button></span>`).join('')}</div><p class="hint">名前を押すと、上の欄に入ります。</p>`:'<p class="hint">まだ登録がありません。</p>'}
+  ${L.length<SNPMAX?`<label>おやつの名前<input id="snp_nm_${sp}" maxlength="30" placeholder="例：ささみジャーキー"></label><div class="r3"><label>個数<input type="number" inputmode="decimal" min="0" step="0.5" id="snp_n_${sp}"></label><label>量（g）<input type="number" inputmode="decimal" min="0" step="0.1" id="snp_g_${sp}"></label><label>カロリー（kcal）<input type="number" inputmode="decimal" min="0" step="0.1" id="snp_k_${sp}"></label></div><button type="button" class="eb" data-snps="${sp}">登録する</button><p class="hint">個数・g・kcalは「1回にあげる分」を入れてください。わからない項目は空でOKです。</p>`:`<p class="hint">${SNPMAX}件まで登録できます。新しく登録するには、どれかを×で消してください。</p>`}</div>`}
+function snBox(sps,v,past,bulk){
+  return `<label>いつものおやつ<select id="f_snp">${snpOpts(sps)}</select></label>
+  <label>おやつの名前<input id="f_sn" value="${esc(v.name??'')}" placeholder="例：ジャーキー、ボーロ、さつまいも"></label>${past.length?`<div class="segs">${past.map(n=>`<button type="button" class="eb" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+  <div class="r3"><label>個数<input type="number" inputmode="decimal" min="0" step="0.5" id="f_snn" value="${esc(v.n??'')}"></label><label>量（g）<input type="number" inputmode="decimal" min="0" step="0.1" id="f_sg" value="${esc(v.g??'')}"></label><label>カロリー（kcal）<input type="number" inputmode="decimal" min="0" step="0.1" id="f_skc" value="${esc(v.kc??'')}"></label></div>
+  <p class="hint">${bulk?'個数・量・カロリーは1匹あたりです。':''}個数を変えると、量とカロリーも同じ割合で変わります。カロリーを入れたときだけ、ごはんの適正量の判定に入ります。</p>
+  <details class="snpm"><summary>いつものおやつを登録・編集</summary><div id="snpbox">${sps.map(snpBar).join('')}</div></details>`}
+function snWire(sps){
+  const sv=(id,v)=>{const x=$('#'+id);if(x)x.value=v===''||v==null?'':v},sel=$('#f_snp'),box=$('#snpbox');
+  let B=null;const base=()=>{const n=+$('#f_snn').value;B=n>0?{n,g:+$('#f_sg').value||0,kc:+$('#f_skc').value||0}:null};base();
+  const apply=id=>{const x=S.presets[id];if(!x)return;sv('f_sn',x.name);sv('f_snn',x.n);sv('f_sg',x.g);sv('f_skc',x.kc);sel.value=id;base()};
+  sel.addEventListener('change',()=>{if(sel.value)apply(sel.value)});
+  $('#f_snn').addEventListener('input',()=>{const n=+$('#f_snn').value;if(!B||!(n>0))return;if(B.g)sv('f_sg',rd1(B.g*n/B.n));if(B.kc)sv('f_skc',rd1(B.kc*n/B.n))});
+  ['f_sg','f_skc'].forEach(id=>$('#'+id).addEventListener('input',base));
+  $('#f_sn').addEventListener('input',()=>{sel.value=''});
+  document.querySelectorAll('[data-sn]').forEach(b=>b.addEventListener('click',()=>{$('#f_sn').value=b.dataset.sn;sel.value=''}));
+  const redraw=()=>{box.innerHTML=sps.map(snpBar).join('');const v=sel.value;sel.innerHTML=snpOpts(sps);sel.value=S.presets[v]?v:''};
+  box.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.dataset.snpa){apply(b.dataset.snpa);toast('「'+(S.presets[b.dataset.snpa]||{}).name+'」を入れました')}
+    else if(b.dataset.snpd){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='削除?';return}const x=S.presets[b.dataset.snpd];del('presets',b.dataset.snpd);redraw();if(x)toast('「'+x.name+'」を削除しました')}
+    else if(b.dataset.snps){const sp=b.dataset.snps;if(snpOf(sp).length>=SNPMAX){toast('いつものおやつは'+SNPMAX+'件までです');return}
+      const nm=iv('snp_nm_'+sp).slice(0,30);if(!nm){toast('おやつの名前を入れてください');return}
+      const num=k=>{const v=parseFloat(iv('snp_'+k+'_'+sp));return v>0?rd1(v):''};
+      put('presets',{id:'sn'+nid(),kind:'snack',sp,name:nm,n:num('n'),g:num('g'),kc:num('k'),created:Date.now()});redraw();toast('「'+nm+'」を登録しました')}});
+}
+/* おやつのカロリー → ごはんのグラムに換算（カロリーが入っている分だけ） */
+const snEq=(sk,F)=>F&&F.ok&&F.gDay&&F.der&&sk>0?sk*F.gDay/F.der:0;
 
 const BREED={
   dog:['雑種（MIX）','トイ・プードル','チワワ','ミニチュア・ダックスフンド','カニンヘン・ダックスフンド','ポメラニアン','柴犬','豆柴','ミニチュア・シュナウザー','ヨークシャー・テリア','シー・ズー','マルチーズ','フレンチ・ブルドッグ','ゴールデン・レトリーバー','ラブラドール・レトリーバー','パピヨン','ウェルシュ・コーギー・ペンブローク','キャバリア・キング・チャールズ・スパニエル','ジャック・ラッセル・テリア','パグ','ボストン・テリア','ビション・フリーゼ','ペキニーズ','ミニチュア・ピンシャー','イタリアン・グレーハウンド','ボーダー・コリー','シェットランド・シープドッグ','日本スピッツ','日本テリア','狆','秋田犬','甲斐犬','紀州犬','四国犬','北海道犬','ビーグル','ウエスト・ハイランド・ホワイト・テリア','ノーフォーク・テリア','ケアーン・テリア','ミニチュア・プードル','スタンダード・プードル','シベリアン・ハスキー','サモエド','バーニーズ・マウンテン・ドッグ','グレート・ピレニーズ','ジャーマン・シェパード','ドーベルマン','ブルドッグ','ボルゾイ','ワイマラナー','その他'],
@@ -326,7 +365,7 @@ const isWarn=e=>(e.type==='poop'&&['黒っぽい','赤っぽい','白っぽい']
 function sum(e){
   switch(e.type){
     case'meal':return [((e.kind==='おやつ'?'おやつ ':'')+(e.g?e.g+'g':'')).trim(),e.eat,Array.isArray(e.items)&&e.items.length?e.items.filter(x=>x&&x.n).map(x=>x.n+(x.t?'（'+x.t+'）':'')+(+x.g?' '+x.g+'g':'')).join('×'):e.food].filter(Boolean).join('・');
-    case'snack':return [e.name,e.g?e.g+'g':'',e.n?e.n+'個':''].filter(Boolean).join('・');
+    case'snack':return [e.name,e.g?e.g+'g':'',e.n?e.n+'個':'',e.kc?e.kc+'kcal':''].filter(Boolean).join('・');
     case'pee':return ['量 '+(e.amt||'—'),'色 '+(e.col||'—')].join('・');
     case'poop':return [HARD[+e.hard]||'',e.col,'量 '+(e.amt||'—')].filter(Boolean).join('・');
     case'weight':return (+e.kg).toFixed(2)+' kg';
@@ -370,11 +409,11 @@ function hero(p){
   const ch=w&&w0?+(w.kg-w0.kg).toFixed(2):null;
   const pr=bd?1-bd.d/365:0,C=2*Math.PI*25;
   const ring=`<svg viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="25" fill="none" stroke="var(--ln)" stroke-width="6"/><circle cx="29" cy="29" r="25" fill="none" stroke="var(--meal)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C*pr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)"/>${bd&&bd.d===0?'<circle cx="29" cy="29" r="9" fill="var(--meal)"/>':''}</svg>`;
-  const pills=[['体高',p.height,'cm'],['体長',p.length,'cm'],['胸囲',p.chest,'cm'],['首回り',p.neck,'cm'],['体型',BCS[+p.bcs]&&(p.bcs+' '+BCS[+p.bcs]),''],['マイクロチップ',p.chip,''],['かかりつけ',p.vet&&(p.vet+(p.vettel?'（'+p.vettel+'）':'')),''],['フード',foodStr(p),''],['ごはん',(()=>{const t=(+p.g1||0)+(+p.g2||0)+(+p.gx||0);return [t?t+'g':'',p.times?'1日'+p.times+'回':''].filter(Boolean).join('×')})(),'']].filter(x=>x[1]!==undefined&&x[1]!==''&&x[1]!==null&&x[1]!==0&&x[1]!==false);
+  const pills=[['出身地',p.pref,''],['体高',p.height,'cm'],['体長',p.length,'cm'],['胸囲',p.chest,'cm'],['首回り',p.neck,'cm'],['体型',BCS[+p.bcs]&&(p.bcs+' '+BCS[+p.bcs]),''],['マイクロチップ',p.chip,''],['かかりつけ',p.vet&&(p.vet+(p.vettel?'（'+p.vettel+'）':'')),''],['フード',foodStr(p),''],['ごはん',(()=>{const t=(+p.g1||0)+(+p.g2||0)+(+p.gx||0);return [t?t+'g':'',p.times?'1日'+p.times+'回':''].filter(Boolean).join('×')})(),'']].filter(x=>x[1]!==undefined&&x[1]!==''&&x[1]!==null&&x[1]!==0&&x[1]!==false);
   const notes=[p.allergy&&'アレルギー・持病：'+p.allergy,p.memo].filter(Boolean);
   return `<div class="who">${avatar(p)}<div><h1>${esc(p.name)}</h1>
     <p class="meta">${[p.breed,p.sex&&(p.sex+(p.neuter==='済'?(p.sex==='メス'?'（避妊済）':'（去勢済）'):p.neuter==='未'?(p.sex==='メス'?'（未避妊）':'（未去勢）'):'')),...[p.coat,p.hair].map(x=>x&&String(x).replace(/（.*?）/g,'')),spOf(p)==='dog'&&p.size].filter(Boolean).map(esc).join('<span>／</span>')||'プロフィール未入力'}</p>
-    <div class="eds"><button class="edit" data-a="editpet">プロフィールを編集</button><button class="edit" data-a="ppdf">PDFで保存</button></div></div></div>
+    <div class="eds"><button class="edit" data-a="editpet">プロフィールを編集</button><div class="eds2"><button class="edit sm2" data-a="ppdf">PDFで保存</button><button class="edit sm2" data-a="pbk">ひとりバックアップ</button></div></div></div></div>
   <div class="stats">
     <div class="st"><small>年齢</small><b>${ag?esc(ag.t).replace(/([^\d]+)/g,'<span class="u">$1</span>'):'—'}</b><em>${ag?(human(ag.y,p.size,spOf(p))!==null?'人間でいうと約'+human(ag.y,p.size,spOf(p))+'歳（目安）':''):'誕生日を登録すると表示'}</em></div>
     <div class="st"><small>体重</small><b>${w?(+w.kg).toFixed(2)+'<span class="u">kg</span>':'—'}</b><em>${ch===null?(w?md(w.date)+' 計測':'未記録'):`<span class="${ch>0?'up':ch<0?'dn':''}">前回比 ${ch>0?'+':''}${ch.toFixed(2)}kg</span>`}</em>${(()=>{const r=idealOf(p);return r&&r.kg?`<em class="idk">理想体重 ${r.kg}kg（自動）</em>`:r&&r.growing?'<em class="idk">理想体重：成長期のため1歳ごろから表示</em>':''})()}</div>
@@ -392,7 +431,7 @@ function careList(p,limit){
 function tToday(p,E){
   const day=S.day,L=E.filter(e=>e.date===day).sort((a,b)=>(a.time||'')<(b.time||'')?-1:1);
   const by=t=>L.filter(e=>e.type===t);
-  const g=by('meal').filter(e=>e.kind!=='おやつ').reduce((s,e)=>s+(+e.g||0),0),sg=by('snack').reduce((s,e)=>s+(+e.g||0),0)+by('meal').filter(e=>e.kind==='おやつ').reduce((s,e)=>s+(+e.g||0),0),cd=by('cond').filter(e=>+e.lv).slice(-1)[0],wt=by('weight').slice(-1)[0];
+  const g=by('meal').filter(e=>e.kind!=='おやつ').reduce((s,e)=>s+(+e.g||0),0),sg=by('snack').reduce((s,e)=>s+(+e.g||0),0)+by('meal').filter(e=>e.kind==='おやつ').reduce((s,e)=>s+(+e.g||0),0),sk=rd1(by('snack').reduce((s,e)=>s+(+e.kc>0?+e.kc:0),0)),cd=by('cond').filter(e=>+e.lv).slice(-1)[0],wt=by('weight').slice(-1)[0];
   const due=tasksOf(p.id).filter(t=>t.next&&t.next<=today());
   return `<div class="two"><div>
     <div class="dnav"><h2>${fmtD(day)}${day===today()?' <span style="font-size:15px;color:var(--mut)">きょう</span>':''}</h2>
@@ -401,7 +440,7 @@ function tToday(p,E){
       <button class="ib" data-a="day" data-v="0"${day===today()?' disabled':''}>きょう</button>
       <button class="ib" data-a="day" data-v="1" aria-label="次の日"${day>=today()?' disabled':''}>▶</button></div>
     <div class="sumr">
-      <div class="sm"><small>ごはん${sg?`<span style="float:right">おやつ ${sg}g</span>`:''}</small><b>${g}<span>g</span></b>${(()=>{const F=feedCalc(p),j=feedJudge(g,F);return F.ok&&F.gDay?`<span class="fdg">適正 ${F.gDay}g${j?`<span class="fj ${j[1]}">${j[0]}</span>`:''}</span>`:''})()}</div>
+      <div class="sm"><small>ごはん${sg||sk?`<span style="float:right">おやつ ${[sg?sg+'g':'',sk?sk+'kcal':''].filter(Boolean).join('・')}</span>`:''}</small><b>${g}<span>g</span></b>${(()=>{const F=feedCalc(p),q=g?snEq(sk,F):0,j=feedJudge(g?g+q:0,F);return F.ok&&F.gDay?`<span class="fdg">適正 ${F.gDay}g${j?`<span class="fj ${j[1]}">${j[0]}</span>`:''}${j&&q?'<small>おやつ込み</small>':''}</span>`:''})()}</div>
       <div class="sm"><small>おしっこ</small><b>${by('pee').length}<span>回</span></b></div>
       <div class="sm"><small>うんち</small><b>${by('poop').length}<span>回</span></b></div>
       <div class="sm"><small>体調</small><b style="font-size:18px">${cd?esc(LV[+cd.lv]||'—'):'—'}</b></div>
@@ -422,28 +461,28 @@ function week(p){
   const row=(lab,f,c,u)=>`<div style="display:grid;grid-template-columns:5em repeat(7,minmax(0,1fr));gap:4px;align-items:end;margin-top:6px"><small style="color:var(--mut);font-size:13px">${lab}</small>${ds.map(d=>{const v=f(st[d]||{});return `<span title="${md(d)} ${v}${u}" style="text-align:center;font-size:13px;font-weight:700;border-radius:8px;padding:4px 0;background:${v?`color-mix(in srgb,${c} ${Math.min(90,22+v*14)}%,var(--bg))`:'var(--bg)'}">${v||'·'}</span>`}).join('')}</div>`;
   return `<div style="display:grid;grid-template-columns:5em repeat(7,minmax(0,1fr));gap:4px"><span></span>${ds.map(d=>`<small style="text-align:center;font-size:13px;color:var(--mut)">${WD[pd(d).getDay()]}</small>`).join('')}</div>`+row('おしっこ',s=>s.pe||0,'var(--pee)','回')+row('うんち',s=>s.po||0,'var(--poop)','回')+row('ごはん',s=>s.mc||0,'var(--meal)','回');
 }
-const calMin=pid=>{const ms=sumsOf(pid).map(s=>s.month).filter(m=>m>=keepFrom()).sort();return ms.length&&ms[0]<prevM()?ms[0]:prevM()};
+const calMin=pid=>{const ms=sumsOf(pid).map(s=>s.month).filter(m=>m>=keepFrom()).sort();return ms.length&&ms[0]<liveM()?ms[0]:liveM()};
 const iconsOf=st=>st?Object.keys(T).filter(t=>st.ty.includes(t)).map(t=>`<i class="mi" title="${T[t].n}">${TI[t]}</i>`).join('')+(st.wn?'<i style="background:var(--warn);border-radius:2px"></i>':''):'';
 function tCal(p,E){
   const minM=calMin(p.id);if(S.mon<minM)S.mon=minM;if(S.mon>curM())S.mon=curM();
   const [y,m]=S.mon.split('-').map(Number),first=new Date(y,m-1,1),days=new Date(y,m,0).getDate(),off=first.getDay();
-  const live=S.mon>=prevM(),sm=S.sum[sumKey(p.id,S.mon)],idx={};
+  const live=S.mon>=liveM(),sm=S.sum[sumKey(p.id,S.mon)],idx={};
   if(live)E.forEach(e=>{if(e.date.slice(0,7)===S.mon)(idx[e.date]=idx[e.date]||[]).push(e)});
   let cells='',has=false;for(let i=0;i<off;i++)cells+='<span class="cd out"></span>';
   for(let d=1;d<=days;d++){
-    const k=S.mon+'-'+pad(d),st=live?(idx[k]?statOf(idx[k]):null):(sm&&sm.days[pad(d)]);if(st)has=true;
+    const k=S.mon+'-'+pad(d),st=live?(idx[k]?statOf(idx[k]):(S.mon<curM()&&sm&&sm.days[pad(d)])||null):(sm&&sm.days[pad(d)]);if(st)has=true;
     const inner=`<b>${d}</b><span class="ms">${iconsOf(st)}</span>${st&&st.lv?`<span class="cb" style="background:${LVC[st.lv]||'transparent'}"></span>`:''}`;
     cells+=live&&k<=today()?`<button class="cd${k===today()?' td':''}" data-a="cal" data-v="${k}" aria-label="${fmtD(k)}">${inner}</button>`:`<span class="cd arc${k===today()?' td':''}">${inner}</span>`;
   }
   const q=S.q.trim();let D;
   if(q){D=E.filter(e=>(e.type==='note'||e.memo)&&(String(e.memo||'').includes(q)||sum(e).includes(q))).map(e=>({d:e.date,t:e.time||'',ty:e.type,x:e.memo||sum(e),id:e.id}))
-      .concat(sumsOf(p.id).filter(s=>s.month<prevM()).flatMap(s=>(s.notes||[]).filter(n=>String(n[3]).includes(q)).map(n=>({d:n[0],t:n[1],ty:n[2],x:n[3]}))))}
-  else D=live?E.filter(e=>(e.type==='note'||e.memo)&&e.date.slice(0,7)===S.mon).map(e=>({d:e.date,t:e.time||'',ty:e.type,x:e.memo||sum(e),id:e.id})):((sm&&sm.notes)||[]).map(n=>({d:n[0],t:n[1],ty:n[2],x:n[3]}));
+      .concat(sumsOf(p.id).filter(s=>s.month<liveM()).flatMap(s=>(s.notes||[]).filter(n=>String(n[3]).includes(q)).map(n=>({d:n[0],t:n[1],ty:n[2],x:n[3]}))))}
+  else D=live?E.filter(e=>(e.type==='note'||e.memo)&&e.date.slice(0,7)===S.mon).map(e=>({d:e.date,t:e.time||'',ty:e.type,x:e.memo||sum(e),id:e.id})).concat(((S.mon<curM()&&sm&&sm.notes)||[]).filter(n=>!idx[n[0]]).map(n=>({d:n[0],t:n[1],ty:n[2],x:n[3]}))):((sm&&sm.notes)||[]).map(n=>({d:n[0],t:n[1],ty:n[2],x:n[3]}));
   D=D.sort((a,b)=>(a.d+a.t)<(b.d+b.t)?1:-1).slice(0,200);
   const li=x=>{const inner=`<time>${md(x.d)} ${esc(x.t)}</time><span class="ty" style="--c:${T[x.ty]?T[x.ty].c:'var(--mut)'}">${T[x.ty]?T[x.ty].n:''}</span><p>${esc(x.x)}</p>`;return `<li>${x.id?`<button data-a="ent" data-v="${esc(x.id)}">${inner}</button>`:`<div class="nb">${inner}</div>`}</li>`};
   return `<div class="two"><div>
     <div class="dnav"><h2>${y}年${m}月</h2><button class="hq" data-a="help" data-v="cal" aria-label="使い方と注意">?</button><button class="ib" data-a="mon" data-v="-1" aria-label="前の月"${S.mon<=minM?' disabled':''}>◀</button><button class="ib" data-a="mon" data-v="0">今月</button><button class="ib" data-a="mon" data-v="1" aria-label="次の月"${S.mon>=curM()?' disabled':''}>▶</button></div>
-    <div class="monbar"><span>${live?(S.mon===curM()?'今月の記録':'先月の記録（細かい記録が見られるのは今月と先月まで）'):(S.mon>=pdfFrom()?'まとめデータの月です。アイコンと日記・メモが残っています':'まとめデータの月です。アイコンだけが残っています')}</span></div>
+    <div class="monbar"><span>${live?(S.mon===curM()?'今月の記録':(+S.mon.slice(5))+'月の記録（細かい記録が見られるのは今月をふくめて3か月分）'):(S.mon>=pdfFrom()?'まとめデータの月です。アイコンと日記・メモが残っています':'まとめデータの月です。アイコンだけが残っています')}</span></div>
     <div class="cal">${[...WD].map(w=>`<span class="wd">${w}</span>`).join('')}${cells}</div>
     <p class="lg">${Object.keys(T).map(t=>`<span class="lgi"><i class="mi">${TI[t]}</i>${T[t].n}</span>`).join('')}<span><i style="background:var(--warn);border-radius:2px"></i>気になる記録</span><span>下の線＝その日の体調</span></p>
     <p class="hint" style="margin-top:6px">${live?'日付をタップすると、その日の記録を開きます。':'先々月より前は、日ごとの細かい記録の代わりに「まとめデータ」として25年分残ります。'}</p>
@@ -475,7 +514,7 @@ function tChart(p){
   ${monthly?'<p class="hint" style="margin:-6px 0 12px">期間が長いので、ごはん・トイレ・うんち・体調は1か月ごとの平均で表示しています。</p>':''}
   <div class="cg">
     <div class="card"><h3>体重の推移</h3><p class="big">${W.length?(+W[W.length-1].kg).toFixed(2)+' kg':'—'}<small>${wc===null?'記録が2回以上で線になります':'この期間 '+(wc>0?'+':'')+wc.toFixed(2)+' kg'}${IK(p)?'・理想 '+IK(p)+' kg':''}</small></p><div class="fig tall" id="c_w"><svg></svg></div></div>
-    <div class="card"><h3>ごはんの量</h3>${(()=>{const F=feedCalc(p),mg=Math.round(avgOf(S_.map(s=>s.mg).filter(v=>v>0))),j=feedJudge(mg,F);return `<p class="big">${mg} g${j?`<span class="fj ${j[1]}">${j[0]}</span>`:''}<small>ごはんの1日平均${F.ok&&F.gDay?`・適正（目安）${F.gDay}g／日（${Math.round(mg/F.gDay*100)}%）`:F.ok||F.skip?'':'・'+esc(F.why)}</small></p>`})()}<div class="fig" id="c_m"><svg></svg></div><p class="lg"><span><i style="background:var(--meal)"></i>ごはん</span>${feedCalc(p).ok&&feedCalc(p).gDay?'<span><i style="background:var(--cond);height:3px;vertical-align:4px"></i>適正量（目安）</span>':''}</p></div>
+    <div class="card"><h3>ごはんの量</h3>${(()=>{const F=feedCalc(p),D=S_.filter(s=>s.mg>0),mg=Math.round(avgOf(D.map(s=>s.mg))),qa=D.length?avgOf(D.map(s=>snEq(s.sk||0,F))):0,j=feedJudge(mg?mg+qa:0,F);return `<p class="big">${mg} g${j?`<span class="fj ${j[1]}">${j[0]}</span>`:''}<small>ごはんの1日平均${F.ok&&F.gDay?`・適正（目安）${F.gDay}g／日（${Math.round((mg+qa)/F.gDay*100)}%${qa?'・おやつ込み':''}）`:F.ok||F.skip?'':'・'+esc(F.why)}</small></p>`})()}<div class="fig" id="c_m"><svg></svg></div><p class="lg"><span><i style="background:var(--meal)"></i>ごはん</span>${S_.some(s=>s.sg>0)?'<span><i style="background:var(--snack)"></i>おやつ</span>':''}${feedCalc(p).ok&&feedCalc(p).gDay?'<span><i style="background:var(--cond);height:3px;vertical-align:4px"></i>適正量（目安）</span>':''}</p></div>
     <div class="card"><h3>トイレの回数</h3><p class="big">${ac('pe')} / ${ac('po')}<small>1日平均 <span style="color:var(--pee)">●</span>おしっこ／<span style="color:var(--poop)">●</span>うんち</small></p><div class="fig" id="c_t"><svg></svg></div></div>
     <div class="card"><h3>うんちのかたさ</h3><p class="big">${ideal}%<small>「理想」だった割合</small></p><div class="fig" id="c_h"><svg></svg></div></div>
     <div class="card"><h3>体調</h3><p class="big">${avgL}<small>平均（5＝絶好調・1＝ぐったり）</small></p><div class="fig short" id="c_c"><svg></svg></div><p class="lg">${[5,4,3,2,1].map(l=>`<span><i style="background:${LVC[l]}"></i>${LV[l]}</span>`).join('')}</p></div>
@@ -512,14 +551,14 @@ function drawCharts(p){
     return o+xl(W,m,cols,bw);
   };
   const FD=feedCalc(p),tgt=FD.ok&&FD.gDay?FD.gDay:0;
-  chart('c_m',(W,H)=>{const mv=colVal(s=>s.mg),sv=colVal(s=>s.sg);
+  chart('c_m',(W,H)=>{const mv=colVal(s=>s.mg),sn=f=>cols.map(c=>{const v=c.ds.map(d=>st[d]).filter(s=>s&&(s.mg>0||s.sg>0||s.sk>0));if(!v.length)return 0;const t=v.reduce((a,s)=>a+(f(s)||0),0);return monthly?rd1(t/v.length):rd1(t)}),sv=sn(s=>s.sg),kv=sn(s=>s.sk);
     const m={l:40,r:W<520?40:52,t:12,b:26};m.ih=H-m.t-m.b;const iw=W-m.l-m.r,bw=iw/cols.length;
-    const mx=nice(Math.max(1,tgt*1.15,...mv));let o='';
+    const mx=nice(Math.max(1,tgt*1.15,...mv.map((a,i)=>a+sv[i])));let o='';
     for(let i=0;i<=2;i++){const y=m.t+m.ih-m.ih*i/2;o+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}"/><text x="${m.l-6}" y="${y+4}" text-anchor="end">${+(mx*i/2).toFixed(1)}</text>`}
     const gap=bw>6?bw*.25:0,w=Math.max(1,bw-gap),Y=v=>m.t+m.ih-m.ih*v/mx;
-    cols.forEach((c,i)=>{const a=mv[i],b=0,x=(m.l+i*bw+gap/2).toFixed(1),rx=Math.min(3,w/2).toFixed(1);
-      if(a)o+=`<rect x="${x}" y="${Y(a).toFixed(1)}" width="${w.toFixed(1)}" height="${(m.ih*a/mx).toFixed(1)}" rx="${rx}" fill="var(--meal)"><title>${c.lab} ごはん ${a}g${monthly?'（1日平均）':''}${tgt?'・適正の'+Math.round(a/tgt*100)+'%':''}</title></rect>`;
-      if(b)o+=`<rect x="${x}" y="${Y(a+b).toFixed(1)}" width="${w.toFixed(1)}" height="${(m.ih*b/mx).toFixed(1)}" rx="${rx}" fill="var(--snack)" opacity=".85"><title>${c.lab} おやつ ${b}g</title></rect>`});
+    cols.forEach((c,i)=>{const a=mv[i],b=sv[i],q=a?snEq(kv[i],FD):0,x=(m.l+i*bw+gap/2).toFixed(1),rx=Math.min(3,w/2).toFixed(1);
+      if(a)o+=`<rect x="${x}" y="${Y(a).toFixed(1)}" width="${w.toFixed(1)}" height="${(m.ih*a/mx).toFixed(1)}" rx="${rx}" fill="var(--meal)"><title>${c.lab} ごはん ${a}g${monthly?'（1日平均）':''}${tgt?'・適正の'+Math.round((a+q)/tgt*100)+'%'+(q?'（おやつ込み）':''):''}</title></rect>`;
+      if(b)o+=`<rect x="${x}" y="${Y(a+b).toFixed(1)}" width="${w.toFixed(1)}" height="${(m.ih*b/mx).toFixed(1)}" rx="${rx}" fill="var(--snack)" opacity=".85"><title>${c.lab} おやつ ${b}g${kv[i]?'・'+kv[i]+'kcal':''}${monthly?'（1日平均）':''}</title></rect>`});
     if(tgt){const y=Y(tgt).toFixed(1);o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}" stroke="var(--cond)" stroke-width="2.5" stroke-dasharray="7 5"/><text x="${W-m.r+5}" y="${+y+4}" style="fill:var(--cond);font-weight:700">適正</text>`}
     return o+xl(W,m,cols,bw)});
   chart('c_t',(W,H)=>bars(W,H,[{v:colVal(s=>s.pe,'rec'),c:'var(--pee)',u:'回'},{v:colVal(s=>s.po,'rec'),c:'var(--poop)',u:'回'}]));
@@ -575,19 +614,19 @@ const repLogo=()=>'<img class="svgi" src="img/logo.svg" alt="">';
 const repHead=(t,sub)=>`<div class="rp-h brk">${repLogo()}<div><div class="lw">BIKKIE</div><div class="tg">wan-nyan sukoyaka de are</div></div><div class="tt"><b>${t}</b><small>${sub}</small></div></div>`;
 const repFoot=()=>`<p class="rf brk">BIKKIE ／ ${new Date().getFullYear()}年${new Date().getMonth()+1}月${new Date().getDate()}日に作成</p>`;
 function reportHTML(p,m){
-  const [y,mo]=m.split('-').map(Number),nd=new Date(y,mo,0).getDate(),st=dayStats(p.id),live=m>=prevM(),sm=S.sum[sumKey(p.id,m)];
+  const [y,mo]=m.split('-').map(Number),nd=new Date(y,mo,0).getDate(),st=dayStats(p.id),live=m>=liveM(),sm=S.sum[sumKey(p.id,m)];
   const ds=[];for(let d=1;d<=nd;d++)ds.push(m+'-'+pad(d));
   const L=ds.map(d=>st[d]).filter(Boolean),rec=L.filter(s=>s.ty.length);
   const H=L.flatMap(s=>s.hd),lv=L.map(s=>s.lv).filter(Boolean),kg=ds.filter(d=>st[d]&&st[d].kg).map(d=>st[d].kg);
-  const tiles=[['記録した日',rec.length+' / '+nd+'日'],['ごはん（1日平均）',Math.round(avgOf(L.map(s=>s.mg).filter(v=>v>0)))+' g'],['おやつ（合計）',L.reduce((a,s)=>a+s.sg,0)+' g'],
+  const tiles=[['記録した日',rec.length+' / '+nd+'日'],['ごはん（1日平均）',Math.round(avgOf(L.map(s=>s.mg).filter(v=>v>0)))+' g'],['おやつ（合計）',rd1(L.reduce((a,s)=>a+s.sg,0))+' g'+(L.some(s=>s.sk>0)?'・'+rd1(L.reduce((a,s)=>a+(s.sk||0),0))+' kcal':'')],
     ['おしっこ（1日平均）',(rec.length?avgOf(rec.map(s=>s.pe)):0).toFixed(1)+' 回'],['うんち（1日平均）',(rec.length?avgOf(rec.map(s=>s.po)):0).toFixed(1)+' 回'],['うんち「理想」',(H.length?Math.round(H.filter(h=>h===3).length/H.length*100):0)+' %'],
     ['体調（平均）',lv.length?avgOf(lv).toFixed(1):'—'],['体重',kg.length?(kg[0].toFixed(2)+(kg.length>1?' → '+kg[kg.length-1].toFixed(2):'')+' kg'):'—']];
   const first=new Date(y,mo-1,1).getDay();let cal='';for(let i=0;i<first;i++)cal+='<div class="rc out"></div>';
   ds.forEach((d,i)=>{const s=st[d];cal+=`<div class="rc"><b>${i+1}</b><div class="ri">${s?Object.keys(T).filter(t=>s.ty.includes(t)).map(t=>`<i>${TI[t]}</i>`).join(''):''}${s&&s.wn?'<i class="w"></i>':''}</div>${s&&s.lv?`<span style="background:${LVC[s.lv]}"></span>`:''}</div>`});
-  const rows=ds.filter(d=>st[d]&&st[d].ty.length).map(d=>{const s=st[d];return `<tr class="brk"><td>${+d.slice(8)}日(${WD[pd(d).getDay()]})</td><td>${s.mg?s.mg+'g':'—'}</td><td>${s.sg?s.sg+'g':'—'}</td><td>${s.pe||'—'}</td><td>${s.po?s.po+(s.hd.length?'（'+s.hd.map(h=>HARD[h]).join('・')+'）':''):'—'}</td><td>${s.lv?LV[s.lv]:'—'}</td><td>${s.kg?s.kg.toFixed(2)+'kg':'—'}</td></tr>`}).join('');
+  const rows=ds.filter(d=>st[d]&&st[d].ty.length).map(d=>{const s=st[d];return `<tr class="brk"><td>${+d.slice(8)}日(${WD[pd(d).getDay()]})</td><td>${s.mg?s.mg+'g':'—'}</td><td>${s.sg||s.sk?[s.sg?rd1(s.sg)+'g':'',s.sk?s.sk+'kcal':''].filter(Boolean).join(' '):'—'}</td><td>${s.pe||'—'}</td><td>${s.po?s.po+(s.hd.length?'（'+s.hd.map(h=>HARD[h]).join('・')+'）':''):'—'}</td><td>${s.lv?LV[s.lv]:'—'}</td><td>${s.kg?s.kg.toFixed(2)+'kg':'—'}</td></tr>`}).join('');
   const E=live?entsOf(p.id).filter(e=>e.date.slice(0,7)===m).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1):[];
-  const notes=live?E.filter(e=>e.type==='note'||e.memo).map(e=>[e.date,e.time||'',e.type,e.memo||'']):((sm&&sm.notes)||[]);
-  const short=e=>{switch(e.type){case'meal':return [e.kind==='おやつ'?'おやつ':'',e.g?e.g+'g':'',e.eat].filter(Boolean).join(' ');case'snack':return [e.name,e.g?e.g+'g':''].filter(Boolean).join(' ');case'pee':return [e.amt,e.col].filter(Boolean).join('・');
+  const notes=live?E.filter(e=>e.type==='note'||e.memo).map(e=>[e.date,e.time||'',e.type,e.memo||'']).concat(((sm&&sm.notes)||[]).filter(n=>!E.some(e=>e.date===n[0]))).sort((a,b)=>(a[0]+a[1])<(b[0]+b[1])?-1:1):((sm&&sm.notes)||[]);
+  const short=e=>{switch(e.type){case'meal':return [e.kind==='おやつ'?'おやつ':'',e.g?e.g+'g':'',e.eat].filter(Boolean).join(' ');case'snack':return [e.name,e.g?e.g+'g':'',e.kc?e.kc+'kcal':''].filter(Boolean).join(' ');case'pee':return [e.amt,e.col].filter(Boolean).join('・');
     case'poop':return [HARD[hd(e)]||'',e.col].filter(Boolean).join('・');case'weight':return (+e.kg).toFixed(2)+'kg';case'cond':return [LV[+e.lv]||'',e.walk?'散歩'+e.walk+'分':'',(e.sym||[]).length?'気になる様子あり':''].filter(Boolean).join(' ');case'note':return '日記あり';default:return ''}};
   let det='';if(live){const by={};E.forEach(e=>{(by[e.date]=by[e.date]||[]).push(e)});
     const dt=d=>`<table class="rdt"><thead><tr><th colspan="3">${+d.slice(8)}日(${WD[pd(d).getDay()]})</th></tr></thead><tbody>${(by[d]||[]).map(e=>`<tr${isWarn(e)?' class="w"':''}><td>${esc(e.time||'')}</td><td><i>${TI[e.type==='meal'&&e.kind==='おやつ'?'snack':e.type]||''}</i></td><td>${esc(short(e))}</td></tr>`).join('')||'<tr><td colspan="3" class="nr">記録なし</td></tr>'}</tbody></table>`;
@@ -651,7 +690,7 @@ function profileHTML(p){
     <tfoot><tr><td colspan="2">合計（1日${tm?tm+'回':'回数未設定'}）</td><td>${sum1!==null?sum1+'g':'—'}</td><td>${sum1!==null&&tm?r1(sum1*tm)+'g':'—'}</td></tr></tfoot></table>`:'<p class="pno">フードは登録されていません。</p>';
   return `<style>${REPCSS}</style><div class="rp pf">${repHead('プロフィール',today().replace(/-/g,'/')+' 時点')}
   <div class="rp-p">${avatar(p)}<div><b>${esc(p.name)}</b><small>${esc([p.breed,sp==='dog'?'犬':'猫',p.sex].filter(Boolean).join('／'))}</small></div></div>
-  <h3>基本情報</h3>${kv([['種類・品種',p.breed],['性別',p.sex],['避妊・去勢',neu],['誕生日',p.birth&&p.birth.replace(/-/g,'/')],['年齢',ag&&ag.t],['人間でいうと',has(hu)?'約'+hu+'歳（目安）':''],['サイズ',sp==='dog'?p.size:''],['毛色',p.coat],['毛並み',p.hair]],3)}
+  <h3>基本情報</h3>${kv([['種類・品種',p.breed],['性別',p.sex],['避妊・去勢',neu],['誕生日',p.birth&&p.birth.replace(/-/g,'/')],['年齢',ag&&ag.t],['人間でいうと',has(hu)?'約'+hu+'歳（目安）':''],['サイズ',sp==='dog'?p.size:''],['出身地',p.pref],['毛色',p.coat],['毛並み',p.hair]],3)}
   <div class="pg2"><div><h3>からだ</h3>${kv([['最新体重',w?(+w.kg).toFixed(2)+'kg（'+w.date.slice(5).replace('-','/')+'）':''],['理想体重',IK(p)?IK(p)+'kg（自動）':''],['体型',p.bcs&&p.bcs+' '+BCS[+p.bcs]],['体高',cm(p.height)],['体長',cm(p.length)],['胸囲',cm(p.chest)],['首回り',cm(p.neck)]],2,'nb')}</div>
   <div><h3>ごはん</h3>${food}${(()=>{const F=feedCalc(p);return F.ok?`<p class="pno" style="margin-top:6px"><b>適正量（目安）</b>：1日 ${F.der}kcal${F.gDay?`・フード ${F.gDay}g（${F.items.map(x=>esc(x.n)+' '+x.day+'g').join('、')}）`:''}　運動量「${F.act[1]}」・食べる量「${F.app[1]}」で計算</p>`:''})()}</div></div>
   <h3>健康・連絡先</h3>${kv([['かかりつけ病院',p.vet],['病院の電話',p.vettel],['マイクロチップ',p.chip],['アレルギー・持病',p.allergy]],2,'wide')}
@@ -864,10 +903,10 @@ function themeForm(){
 /* ----- help / chart pdf ----- */
 const pdfFrom=()=>addM(curM(),-5);
 const HELP={
- today:['きょうの記録について',`<div class="hlp"><p>ごはん・トイレ・体調などの記録は、<b>先月の1日まで</b>さかのぼって見たり、追加・修正したりできます。</p>
+ today:['きょうの記録について',`<div class="hlp"><p>ごはん・トイレ・体調などの記録は、<b>今月をふくめて3か月分</b>（2か月前の1日まで）さかのぼって見たり、追加・修正したりできます。</p>
   <p>それより前の月は、月がかわると自動で<b>1か月ぶんのまとめ</b>になり、1件ずつの細かい記録は見られなくなります。</p>
   <p class="nt">細かい記録を手もとに残したいときは、<b>「LOG」タブ</b>から月ごとの記録をPDFで保存してください。</p></div>`],
- cal:['きろくのカレンダーとPDFについて',`<div class="hlp"><p>カレンダーで1件ずつの細かい記録が見られるのは<b>今月と先月</b>です。それより前の月は1か月ぶんのまとめになり、アイコンだけの表示になります。</p>
+ cal:['きろくのカレンダーとPDFについて',`<div class="hlp"><p>カレンダーで1件ずつの細かい記録が見られるのは<b>今月をふくめて3か月分</b>です。それより前の月は1か月ぶんのまとめになり、アイコンだけの表示になります。</p>
   <p>月ごとの記録は<b>「LOG」タブ</b>でPDFにして保存できます。PDFを作れるのは<b>今月をふくめた6か月分</b>です。</p>
   <p class="nt">6か月より前の月は、PDFのもとになる日記・メモが<b>自動で削除</b>され、PDFを作れなくなります。残しておきたい月は、<b>忘れずに半年以内にPDFで保存</b>してください。</p>
   <p>カレンダーのアイコンと、グラフの数値（体重・ごはんの量など）は削除されずに残ります。</p></div>`],
@@ -977,7 +1016,7 @@ function feedInfo(){const p=S.pets[S.cur];if(!p)return;const F=feedCalc(p);
    ${F.items.length?`<li>${F.items.every(x=>x.g)?'いまのフードの混ぜ方（1回の量の割合）のまま':'カロリーをフードの数で等分して'}、それぞれのグラム数にしています</li>`:''}
   </ol>
   <p class="hint">「自動（目安）」は、一覧のメーカー品をドライ・ウェットなどの種類ごとの一般的な値で計算したものです。手づくり・療法食・その他・一覧にないフードは、プロフィールで入力した値を使います。</p>
-  <p class="hint">おやつのカロリーや量は、この計算にも「適正かどうか」の判定にも入れていません。</p>
+  <p class="hint">おやつは、カロリー（kcal）を入れた分だけ、ごはんのカロリーに足して「適正かどうか」を判定します。カロリーが空のおやつは判定に入れません。</p>
   <p class="nt">これは一般的な計算式による目安です。病気の治療中や療法食のとき、獣医師から量の指示があるときは、そちらを優先してください。</p></div>`,null)}
 
 /* ----- LOG（PDFまとめて保存） ----- */
@@ -1020,6 +1059,7 @@ function bulkForm(kind){
   const pets=petList();if(pets.length<2){toast('2匹以上いるときに使えます');return}
   let sel=[];try{sel=JSON.parse(localStorage.getItem(BKSEL)||'[]').filter(id=>S.pets[id])}catch(e){}
   if(!sel.length)sel=pets.map(p=>p.id);
+  const sps=['dog','cat'].filter(sp=>pets.some(p=>spOf(p)===sp));
   const snks=[...new Set(Object.values(S.ent).filter(x=>x.type==='snack'&&x.name).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?1:-1).map(x=>x.name))].slice(0,8);
   const f=`<fieldset><legend>記録する内容</legend>${seg('bk',[['meal','ごはん'],['snack','おやつ'],['walk','さんぽ']],kind||'meal')}</fieldset>
   <div class="r2"><label>日付<input type="date" id="f_date" value="${esc(S.day)}" min="${liveFrom()}" max="${today()}"></label><label>時刻<input type="time" id="f_time" value="${nowT()}"></label></div>
@@ -1027,20 +1067,19 @@ function bulkForm(kind){
   <div class="offq" style="margin:0 0 8px"><button type="button" class="eb" data-bs="all">全員</button><button type="button" class="eb" data-bs="dog">犬だけ</button><button type="button" class="eb" data-bs="cat">猫だけ</button><button type="button" class="eb" data-bs="none">全部はずす</button></div>
   <div class="bps">${pets.map(p=>`<label class="bp"><input type="checkbox" name="bp" value="${esc(p.id)}" data-sp="${spOf(p)}"${sel.includes(p.id)?' checked':''}><span>${avatar(p)}<b>${esc(p.name)}</b></span></label>`).join('')}</div></fieldset>
   <div id="bk_meal"><fieldset><legend>食べた量</legend>${seg('eat',EAT,'完食')}</fieldset><p class="hint" style="margin:6px 0">マイページに登録したフードと1回の量で記録します。</p><ul class="bkl" id="bkl"></ul></div>
-  <div id="bk_snack"><label>おやつの名前<input id="f_sn" placeholder="例：ジャーキー、ボーロ、さつまいも"></label>${snks.length?`<div class="segs">${snks.map(n=>`<button type="button" class="eb" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
-    <div class="r2"><label>1匹あたりの量（g）<input type="number" inputmode="decimal" min="0" step="0.5" id="f_sg"></label><label>1匹あたりの個数<input type="number" inputmode="numeric" min="0" id="f_snn"></label></div></div>
+  <div id="bk_snack">${snBox(sps,{},snks,1)}</div>
   <div id="bk_walk"><label>さんぽの時間（分）<input type="number" inputmode="numeric" min="1" id="f_walk" value="30"></label><div class="segs">${[15,30,45,60,90].map(n=>`<button type="button" class="eb" data-wk="${n}">${n}分</button>`).join('')}</div></div>
   <label>メモ（全員に入ります）<input id="f_memo" placeholder="気づいたことがあれば"></label>`;
   open('まとめて記録',f,()=>{
     const ids=[...document.querySelectorAll('#mf input[name=bp]:checked')].map(x=>x.value).filter(id=>S.pets[id]);
     if(!ids.length){toast('記録する子をえらんでください');return false}
     const k=rv('bk'),dt=iv('f_date')||today(),tm=iv('f_time')||nowT(),memo=iv('f_memo');
-    if(dt<liveFrom()||dt>today()){toast('記録できるのは先月1日からきょうまでです');return false}
+    if(dt<liveFrom()||dt>today()){toast('記録できるのは2か月前の1日からきょうまでです');return false}
     let L=[],skip=[];
     if(k==='meal'){const eat=rv('eat');ids.forEach(id=>{const p=S.pets[id],it=profItems(p).map(x=>({...x,g:x.g===''||x.g==null?'':+x.g})),g=it.reduce((a,x)=>a+(+x.g||0),0);
       if(!it.length){skip.push(p.name);return}L.push({pet:id,type:'meal',kind:'ごはん',items:it,food:itemsStr(it),g:g?Math.round(g*10)/10:'',eat})})}
-    else if(k==='snack'){const name=iv('f_sn'),g=iv('f_sg'),n=iv('f_snn');if(!name&&!g&&!n){toast('おやつの名前か量を入れてください');return false}
-      ids.forEach(id=>L.push({pet:id,type:'snack',name,g:g===''?'':+g,n:n===''?'':+n}))}
+    else if(k==='snack'){const name=iv('f_sn'),g=iv('f_sg'),n=iv('f_snn'),kc=iv('f_skc');if(!name&&!g&&!n&&!kc){toast('おやつの名前か量を入れてください');return false}
+      ids.forEach(id=>L.push({pet:id,type:'snack',name,g:g===''?'':+g,n:n===''?'':+n,kc:kc===''?'':+kc}))}
     else{const w=parseInt(iv('f_walk'));if(!(w>0)){toast('さんぽの時間を入れてください');return false}ids.forEach(id=>L.push({pet:id,type:'cond',walk:w,sym:[]}))}
     if(!L.length){toast('フードが登録されていないため記録できませんでした');return false}
     try{localStorage.setItem(BKSEL,JSON.stringify(ids))}catch(e){}
@@ -1053,18 +1092,18 @@ function bulkForm(kind){
     $('#bkl').innerHTML=ids.map(id=>{const p=S.pets[id],it=profItems(p),g=it.reduce((a,x)=>a+(+x.g||0),0);return `<li><b>${esc(p.name)}</b><span>${it.length?esc(it.map(x=>x.n+(x.t?'（'+x.t+'）':'')+(+x.g?' '+x.g+'g':'')).join('×'))+(g?'<em>＝'+Math.round(g*10)/10+'g</em>':'<i>（量は未登録）</i>'):'<i>フード未登録のため記録されません</i>'}</span></li>`}).join('')};
   upd();$('#mf').addEventListener('change',upd);
   document.querySelectorAll('[data-bs]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.bs;document.querySelectorAll('#mf input[name=bp]').forEach(c=>c.checked=v==='all'||c.dataset.sp===v);upd()}));
-  document.querySelectorAll('[data-sn]').forEach(b=>b.addEventListener('click',()=>{$('#f_sn').value=b.dataset.sn}));
+  snWire(sps);
   document.querySelectorAll('[data-wk]').forEach(b=>b.addEventListener('click',()=>{$('#f_walk').value=b.dataset.wk}));
 }
 async function bulkSave(L){
   L.forEach(e=>S.ent[e.id]=e);VER++;render();
   if(S.demo)return;if(S.mode!=='db'){saveLocal();return}
-  const srt=(a,b)=>(a.time||'')<(b.time||'')?-1:1,pm=prevM();
+  const srt=(a,b)=>(a.time||'')<(b.time||'')?-1:1;
   for(const e of L){
     if(e.pet===entFor){await saveDays(e.pet,[e.date]);refreshPrev(e.pet,[e.date]);continue}
     try{const ref=petCol(e.pet,'day').doc(e.date),ex=await ref.get(),cur=ex.exists&&Array.isArray((ex.data()||{}).items)?ex.data().items:[];
       await ref.set({id:e.date,pet:e.pet,date:e.date,month:e.date.slice(0,7),items:cur.filter(x=>x&&x.id!==e.id).concat([e]).sort(srt)});
-      if(e.date.slice(0,7)===pm){const d=await petCol(e.pet,'day').get(),all=[];d.docs.forEach(x=>{const v=x.data();if(v&&v.month===pm&&Array.isArray(v.items))v.items.forEach(i=>all.push({...i,pet:e.pet,date:v.date}))});
+      const pm=e.date.slice(0,7);if(isLiveDone(pm)){const d=await petCol(e.pet,'day').get(),all=[];d.docs.forEach(x=>{const v=x.data();if(v&&v.month===pm&&Array.isArray(v.items))v.items.forEach(i=>all.push({...i,pet:e.pet,date:v.date}))});
         await putSum(buildSum(e.pet,pm,all,S.sum[sumKey(e.pet,pm)]||null))}
     }catch(err){saveErr(err)}}
 }
@@ -1072,17 +1111,18 @@ async function bulkSave(L){
 /* ----- backup / restore ----- */
 const SAFE=/^[A-Za-z0-9_\-.~:@+]{1,120}$/,isDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),isMon=v=>typeof v==='string'&&/^\d{4}-\d{2}$/.test(v);
 const okId=v=>typeof v==='string'&&SAFE.test(v)&&v!=='.'&&v!=='..';
-async function collectAll(){
-  const out={app:'BIKKIE',v:1,exported:new Date().toISOString(),pets:petList(),tasks:Object.values(S.tasks),presets:Object.values(S.presets).filter(x=>x.id!=='fpd'),entries:[],sums:[]};
+async function collectAll(pid){
+  const one=pid&&S.pets[pid];
+  const out={app:'BIKKIE',v:1,exported:new Date().toISOString(),pets:one?[one]:petList(),tasks:Object.values(S.tasks).filter(t=>!one||t.pet===pid),presets:one?[]:Object.values(S.presets).filter(x=>x.id!=='fpd'),entries:[],sums:[]};
   if(S.mode==='db'&&!S.demo){let i=0;for(const p of out.pets){i++;toast('バックアップを作成中… '+i+'/'+out.pets.length+'匹');
       const d=await petCol(p.id,'day').get();d.docs.forEach(x=>{const v=x.data();if(v&&v.date&&Array.isArray(v.items))v.items.forEach(e=>out.entries.push({...e,pet:p.id,date:v.date}))});
       const s=await petCol(p.id,'sum').get();s.docs.forEach(x=>{const v=x.data();if(v&&v.month)out.sums.push({...v,pet:p.id})})}}
-  else{out.entries=Object.values(S.ent);out.sums=Object.values(S.sum)}
+  else{out.entries=Object.values(S.ent).filter(e=>!one||e.pet===pid);out.sums=Object.values(S.sum).filter(x=>!one||x.pet===pid)}
   return out}
-async function doBackup(){
+async function doBackup(pid){
   const dl=await getDl();if(!dl)return;
-  try{const B=await collectAll();const n=new Date(),nm=`BIKKIE_バックアップ_${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}.json`;
-    await dl.save({filename:nm,data:new Blob([JSON.stringify(B)],{type:'application/json'})});toast(B.pets.length+'匹分のバックアップを保存しました')}
+  try{const one=pid&&S.pets[pid],B=await collectAll(one?pid:null);const n=new Date(),nm=`BIKKIE_バックアップ_${one?String(one.name).replace(/[\\/:*?"<>|\s]/g,'_').slice(0,20)+'_':''}${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}.json`;
+    await dl.save({filename:nm,data:new Blob([JSON.stringify(B)],{type:'application/json'})});toast(one?one.name+'のバックアップを保存しました':B.pets.length+'匹分のバックアップを保存しました')}
   catch(e){toast(saveErrMsg(e))}}
 function parseBackup(txt){
   let B;try{B=JSON.parse(txt)}catch(e){return null}
@@ -1115,7 +1155,7 @@ async function doRestore(R){
 function backupForm(){
   let R=null;
   open('バックアップと復元',`<div class="bkc"><h3>バックアップを保存</h3><p class="hint">登録している${petList().length}匹ぶんのプロフィール・記録・まとめデータ・ケア予定・フードのプリセットを、1つのファイル（.json）にまとめて保存します。</p><button type="button" class="pri" id="bk_save">すべての子のバックアップを保存</button></div>
-  <div class="bkc"><h3>バックアップから復元</h3><p class="hint">保存したバックアップファイルを選んでください。同じ子はファイルの内容で上書きされ、いまいない子は追加されます。いまいる子が消えることはありません。</p>
+  <div class="bkc"><h3>バックアップから復元</h3><p class="hint">保存したバックアップファイルを選んでください。同じ子はファイルの内容で上書きされ、いまいない子は追加されます。いまいる子が消えることはありません。ペットのページの「ひとりバックアップ」で保存した1匹分のファイルも、ここから復元できます。</p>
   <label class="eb bkf">ファイルを選ぶ<input type="file" id="bk_file" accept=".json,application/json"></label><div id="bk_info"></div></div>`,null);
   $('#bk_save').addEventListener('click',()=>{close();doBackup()});
   $('#bk_file').addEventListener('change',ev=>{const file=ev.target.files[0];if(!file)return;const rd=new FileReader();rd.onload=()=>{R=parseBackup(String(rd.result));
@@ -1157,19 +1197,19 @@ function entryForm(type,e){
     return `<div class="r2"><label>量（g）<input type="number" inputmode="decimal" min="0" step="1" id="f_g" value="${esc(e.g??(kind==='ごはん'&&lastMeal?lastMeal.g:''))}"></label><label>フード名<input id="f_food" value="${esc(e.food??(kind==='ごはん'?(lastMeal?lastMeal.food:(foodStr(S.pets[S.cur])||'')):''))}"></label></div>`};
   if(type==='meal')f+=`<div id="mealbox">${mealBox(e.kind||'ごはん')}</div><fieldset><legend>食べた量</legend>${seg('eat',EAT,e.eat||'完食')}</fieldset>`;
   if(type==='snack'){const past=[...new Set(entsOf(S.cur).filter(x=>x.type==='snack'&&x.name).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?1:-1).map(x=>x.name))].slice(0,8);const last=isNew?entsOf(S.cur).filter(x=>x.type==='snack').sort((a,b)=>(a.date+a.time)<(b.date+b.time)?1:-1)[0]:null;
-    f+=`<label>おやつの名前<input id="f_sn" value="${esc(e.name??(last?last.name:''))}" placeholder="例：ジャーキー、ボーロ、さつまいも"></label>${past.length?`<div class="segs">${past.map(n=>`<button type="button" class="eb" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}<div class="r2"><label>量（g）<input type="number" inputmode="decimal" min="0" step="0.5" id="f_sg" value="${esc(e.g??(last?last.g:''))}"></label><label>個数<input type="number" inputmode="numeric" min="0" step="1" id="f_snn" value="${esc(e.n??(last?last.n:''))}"></label></div>`}
+    f+=snBox([spOf(S.pets[S.cur]||{})],{name:e.name??(last?last.name:''),g:e.g??(last?last.g:''),n:e.n??(last?last.n:''),kc:e.kc??(last?last.kc:'')},past)}
   if(type==='pee')f+=`<fieldset><legend>量</legend>${seg('amt',AMT,e.amt||'ふつう')}</fieldset><fieldset><legend>色</legend>${seg('col',PEEC.map(c=>[c[0],c[0],c[1]]),e.col||'ふつう')}</fieldset><p class="hint">赤っぽい尿、何度も行くのに少ししか出ない状態が続くときは早めに受診を。</p>`;
   if(type==='poop')f+=`<fieldset><legend>かたさ</legend>${seg('hard',[1,2,3,4].map(h=>[h,HARD[h]]),e.hard?hd(e):3)}</fieldset><fieldset><legend>色</legend>${seg('col',POOC.map(c=>[c[0],c[0],c[1]]),e.col||'茶色')}</fieldset><fieldset><legend>量</legend>${seg('amt',AMT,e.amt||'ふつう')}</fieldset><p class="hint">黒っぽい・赤っぽい・白っぽい便や、水っぽい便が続くときは早めに受診を。</p>`;
   if(type==='weight')f+=`<label>体重（kg）<input type="number" inputmode="decimal" min="0" step="0.01" id="f_kg" value="${esc(e.kg??(weights(S.cur).slice(-1)[0]||{}).kg??'')}"></label>`;
   if(type==='cond')f+=`<fieldset><legend>元気度</legend>${seg('lv',[5,4,3,2,1].map(l=>[l,LV[l],LVC[l]]).concat([[0,'つけない']]),e.id?(+e.lv||0):4)}</fieldset><label>さんぽ（分）<input type="number" inputmode="numeric" min="0" id="f_walk" value="${esc(e.walk??'')}"></label><fieldset><legend>気になる様子</legend><div class="segs">${SYM.map(s=>`<label class="seg"><input type="checkbox" name="sym" value="${s}"${(e.sym||[]).includes(s)?' checked':''}><span>${s}</span></label>`).join('')}</div></fieldset>`;
   f+=`<label>${type==='note'?'日記':'メモ'}<textarea id="f_memo" rows="${type==='note'?6:2}" placeholder="${type==='note'?'今日のようす、できるようになったこと、おでかけの思い出など':'気づいたことがあれば'}">${esc(e.memo||'')}</textarea></label>`;
   open((isNew?'':'編集：')+T[type].n,f,()=>{
-    const dt=iv('f_date')||S.day;if(dt<liveFrom()||dt>today()){toast('記録できるのは先月1日からきょうまでです');return false}
+    const dt=iv('f_date')||S.day;if(dt<liveFrom()||dt>today()){toast('記録できるのは2か月前の1日からきょうまでです');return false}
     const o={...e,id:e.id||'e'+nid(),pet:e.pet||S.cur,type,date:dt,time:iv('f_time')||nowT(),memo:iv('f_memo'),ts:Date.now()};
     if(type==='meal'){o.kind=e.kind||'ごはん';o.eat=rv('eat');const rows=[...document.querySelectorAll('#mf [id^=mi_]')];
       if(rows.length){const it=rows.map(r=>({n:r.dataset.n,t:r.dataset.t,g:r.value===''?'':+r.value}));o.items=it;const tot=it.reduce((a,x)=>a+(+x.g||0),0);o.g=tot||'';const used=it.filter(x=>+x.g>0);o.food=itemsStr(used.length?used:it)}
       else{o.g=iv('f_g')===''?'':+iv('f_g');o.food=iv('f_food');delete o.items}}
-    if(type==='snack'){o.name=iv('f_sn');o.g=iv('f_sg')===''?'':+iv('f_sg');o.n=iv('f_snn')===''?'':+iv('f_snn');if(!o.name&&!o.g&&!o.n){toast('おやつの名前か量を入れてください');return false}}
+    if(type==='snack'){o.name=iv('f_sn');o.g=iv('f_sg')===''?'':+iv('f_sg');o.n=iv('f_snn')===''?'':+iv('f_snn');o.kc=iv('f_skc')===''?'':+iv('f_skc');if(!o.name&&!o.g&&!o.n&&!o.kc){toast('おやつの名前か量を入れてください');return false}}
     if(type==='pee'){o.amt=rv('amt');o.col=rv('col')}
     if(type==='poop'){o.hard=+rv('hard');o.col=rv('col');o.amt=rv('amt')}
     if(type==='weight'){const k=parseFloat(iv('f_kg'));if(!(k>0)){toast('体重を入力してください');return false}o.kg=+k.toFixed(2)}
@@ -1177,7 +1217,7 @@ function entryForm(type,e){
     if(type==='note'&&!o.memo){toast('日記を書いてください');return false}
     put('ent',o);S.day=o.date;toast(T[type].n+'を記録しました');
   },isNew?null:()=>{del('ent',e.id);toast('記録を削除しました')});
-  document.querySelectorAll('[data-sn]').forEach(b=>b.addEventListener('click',()=>{$('#f_sn').value=b.dataset.sn}));
+  if(type==='snack')snWire([spOf(S.pets[S.cur]||{})]);
   if(type==='meal'){
     const tot=()=>{const t=$('#mtot');if(t)t.textContent=[...document.querySelectorAll('#mf [id^=mi_]')].reduce((a,r)=>a+(+r.value||0),0)};
     tot();$('#mealbox').addEventListener('input',tot);
@@ -1190,6 +1230,7 @@ function petForm(p){
   const f=`<fieldset><legend>アイコン</legend><div class="icn">${Object.entries(ICONS).map(([k,v])=>`<label title="${v.n}"><input type="radio" name="icon" value="${k}" aria-label="${v.n}"${iconOf(p)===k?' checked':''}><span>${avatar({icon:k})}</span></label>`).join('')}</div></fieldset>
   <label>名前 *<input id="p_name" maxlength="30" value="${esc(p.name||'')}" required></label>
   <div class="r2"><div id="breedbox">${breedField(spOf(p),p.breed)}</div><label>誕生日<input type="date" id="p_birth" value="${esc(p.birth||'')}" max="${today()}"></label></div>
+  <div class="r2"><label>出身地<select id="p_pref"><option value="">選んでください</option>${PREFS.map(x=>`<option${x===p.pref?' selected':''}>${x}</option>`).join('')}</select></label><span></span></div>
   <div class="r2"><fieldset><legend>性別</legend>${seg('sex',['オス','メス'],p.sex||'')}</fieldset><fieldset id="neubox"${[].includes(spOf(p))?' hidden':''}><legend>避妊・去勢</legend>${seg('neu',['済','未'],p.neuter||'')}</fieldset></div>
   <fieldset id="sizebox"${spOf(p)==='dog'?'':' hidden'}><legend>サイズ（年齢換算に使用）</legend>${seg('size',[['超小型','超小型（〜4kg）'],['小型','小型（〜10kg）'],['中型','中型（〜25kg）'],['大型','大型（25kg〜）']],p.size||'')}</fieldset>
   <div class="r2" id="coatbox">${coatField(spOf(p),p.coat,p.hair)}</div>
@@ -1209,7 +1250,7 @@ function petForm(p){
     if(isNew&&!S.demo&&petList().length>=MAX){toast('登録できるのは'+MAX+'匹までです');return false}
     if(isNew&&S.demo){const keep=Object.values(S.presets).filter(x=>x.id!=='fpd');S.demo=false;S.pets={};S.ent={};S.sum={};S.tasks={...dbTasks};S.presets={...dbPresets};keep.forEach(x=>put('presets',x))}
     const num=id=>{const v=parseFloat(iv(id));return v>0?v:''};
-    const o={...p,id:p.id||'p'+nid(),icon:rv('icon')||'d2',name,breed:iv('p_breed'),birth:iv('p_birth'),sex:rv('sex'),neuter:[].includes(spOf({icon:rv('icon')}))?'':rv('neu'),size:spOf({icon:rv('icon')})==='dog'?rv('size'):'',coat:iv('p_coat'),hair:iv('p_hair'),height:num('p_height'),length:num('p_length'),chest:num('p_chest'),neck:num('p_neck'),ideal:'',bcs:+rv('bcs')||'',vet:iv('p_vet'),vettel:iv('p_vettel'),chip:iv('p_chip'),...readFood(),act:rv('act')||'mid',app:rv('app')||'mid',allergy:iv('p_allergy'),memo:iv('p_memo'),photo:'',created:p.created||Date.now()};
+    const o={...p,id:p.id||'p'+nid(),icon:rv('icon')||'d2',name,breed:iv('p_breed'),birth:iv('p_birth'),pref:iv('p_pref'),sex:rv('sex'),neuter:[].includes(spOf({icon:rv('icon')}))?'':rv('neu'),size:spOf({icon:rv('icon')})==='dog'?rv('size'):'',coat:iv('p_coat'),hair:iv('p_hair'),height:num('p_height'),length:num('p_length'),chest:num('p_chest'),neck:num('p_neck'),ideal:'',bcs:+rv('bcs')||'',vet:iv('p_vet'),vettel:iv('p_vettel'),chip:iv('p_chip'),...readFood(),act:rv('act')||'mid',app:rv('app')||'mid',allergy:iv('p_allergy'),memo:iv('p_memo'),photo:'',created:p.created||Date.now()};
     const kg=isNew?num('p_kg'):'',pre=isNew&&$('#p_pre')&&$('#p_pre').checked,swap=!isNew&&$('#p_swap')&&$('#p_swap').checked&&$('#swapbox').style.display!=='none';
     S.cur=o.id;put('pets',o);subEnt();
     if(kg)put('ent',{id:'e'+nid(),pet:o.id,type:'weight',date:today(),time:nowT(),kg:+kg.toFixed(2),memo:'',ts:Date.now()});
@@ -1222,7 +1263,7 @@ function petForm(p){
   $('#fpbox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const sp=spOf({icon:rv('icon')});
     if(b.dataset.fpa){const x=S.presets[b.dataset.fpa];if(x){$('#foodbox').innerHTML=foodField(sp,x);toast('「'+x.name+'」を入れました')}}
     else if(b.dataset.fpd){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='削除?';return}const x=S.presets[b.dataset.fpd];del('presets',b.dataset.fpd);$('#fpbox').innerHTML=fpBar(sp);if(x)toast('「'+x.name+'」を削除しました')}
-    else if(b.dataset.fps){if(Object.keys(S.presets).length>=FPMAX){toast('プリセットは'+FPMAX+'件までです');return}const fd=readFood();if(!fd.food&&!fd.food2&&!fd.foodx){toast('先にフードを入力してください');return}
+    else if(b.dataset.fps){if(Object.values(S.presets).filter(x=>x.kind!=='snack').length>=FPMAX){toast('プリセットは'+FPMAX+'件までです');return}const fd=readFood();if(!fd.food&&!fd.food2&&!fd.foodx){toast('先にフードを入力してください');return}
       const sz=sp==='dog'?rv('size'):'';const nm=(iv('fp_name')||[sz,[fd.food,fd.food2,fd.foodx].filter(Boolean).join('×')].filter(Boolean).join('・')).slice(0,30);
       put('presets',{id:'fp'+nid(),name:nm,sp,...fd,created:Date.now()});$('#fpbox').innerHTML=fpBar(sp);toast('「'+nm+'」をプリセットに保存しました')}});
 }
@@ -1278,6 +1319,7 @@ document.addEventListener('click',ev=>{
   else if(a==='logsave')logSave();
   else if(a==='logall'||a==='lognone'){S.logSel=new Set(a==='logall'?logKeys():[]);render()}
   else if(a==='ppdf')profilePdf(S.cur);
+  else if(a==='pbk')doBackup(S.cur);
   else if(a==='bk')backupForm();
   else if(a==='theme')themeForm();
   else if(a==='feed')feedInfo();
@@ -1287,6 +1329,7 @@ document.addEventListener('click',ev=>{
   else if(a==='fset'){const g=b.dataset.g,L=S.f[g];const i=L.indexOf(v);if(i<0)L.push(v);else L.splice(i,1);chipFor=null;savePref();render()}
   else if(a==='fclr'){for(const [k] of FG)S.f[k]=[];chipFor=null;savePref();render()}
 });
+$('#fpanel').addEventListener('change',e=>{if(e.target.id!=='fpref')return;S.f.pref=e.target.value?[e.target.value]:[];chipFor=null;savePref();render()});
 $('#psel').addEventListener('change',e=>{S.cur=e.target.value;S.day=today();subEnt();savePref();render()});
 $('#mf').addEventListener('submit',ev=>{ev.preventDefault();if(M.save&&M.save()!==false)close()});
 $('#mdel').addEventListener('click',()=>{if(!M.del)return;if(!M.armed){M.armed=true;$('#mdel').textContent='もう一度押すと削除します';return}M.del();close()});
@@ -1306,5 +1349,6 @@ render();
   if(T*(1+gap)>W){const z=Math.max(9,15*W/(T*(1+gap)));t.style.fontSize=z.toFixed(2)+'px';T=t.getBoundingClientRect().width}
   const ls=Math.max(0,(W-T)/(n-1));t.style.letterSpacing=ls+'px';t.style.marginRight=(-ls)+'px'};
  fit();try{document.fonts.ready.then(fit)}catch(e){}const tro=new ResizeObserver(fit);const bb=document.querySelector('.bw b');if(bb)tro.observe(bb)}
+{const hb=$('#hiyo'),hp=$('#hiyob');if(hb&&hp){const sh=v=>{hp.hidden=!v;hb.setAttribute('aria-expanded',v)};hb.addEventListener('click',ev=>{ev.stopPropagation();sh(hp.hidden)});document.addEventListener('click',ev=>{if(!hp.hidden&&!hp.contains(ev.target))sh(false)});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')sh(false)})}}
 startCloud();
 }
