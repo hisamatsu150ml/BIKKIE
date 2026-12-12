@@ -1349,6 +1349,6 @@ render();
   if(T*(1+gap)>W){const z=Math.max(9,15*W/(T*(1+gap)));t.style.fontSize=z.toFixed(2)+'px';T=t.getBoundingClientRect().width}
   const ls=Math.max(0,(W-T)/(n-1));t.style.letterSpacing=ls+'px';t.style.marginRight=(-ls)+'px'};
  fit();try{document.fonts.ready.then(fit)}catch(e){}const tro=new ResizeObserver(fit);const bb=document.querySelector('.bw b');if(bb)tro.observe(bb)}
-{const hb=$('#hiyo'),hp=$('#hiyob');if(hb&&hp){const sh=v=>{hp.hidden=!v;hb.setAttribute('aria-expanded',v)};hb.addEventListener('click',ev=>{ev.stopPropagation();sh(hp.hidden)});document.addEventListener('click',ev=>{if(!hp.hidden&&!hp.contains(ev.target))sh(false)});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')sh(false)})}}
+[['hiyo','hiyob'],['kuma','kumab']].forEach(([b,q])=>{const hb=$('#'+b),hp=$('#'+q);if(!hb||!hp)return;const sh=v=>{hp.hidden=!v;hb.setAttribute('aria-expanded',v)};hb.addEventListener('click',ev=>{ev.stopPropagation();const o=hp.hidden;document.querySelectorAll('.hiyob').forEach(x=>{if(x!==hp)x.hidden=true});sh(o)});document.addEventListener('click',ev=>{if(!hp.hidden&&!hp.contains(ev.target))sh(false)});document.addEventListener('keydown',ev=>{if(ev.key==='Escape')sh(false)})});
 startCloud();
 }
