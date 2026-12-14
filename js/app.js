@@ -13,7 +13,7 @@ const WD='日月火水木金土';
 const fmtD=k=>{const d=pd(k);return (d.getMonth()+1)+'月'+d.getDate()+'日('+WD[d.getDay()]+')'};
 const md=k=>{const d=pd(k);return (d.getMonth()+1)+'/'+d.getDate()};
 const MAX=50;
-const TI=Object.fromEntries(["meal", "snack", "pee", "poop", "weight", "cond", "note"].map(k=>[k,`<img class="svgi" src="img/rec/${k}.svg" alt="">`]));
+const TI=Object.fromEntries(["meal", "snack", "pee", "poop", "weight", "brush", "cond", "note"].map(k=>[k,`<img class="svgi" src="img/rec/${k}.svg" alt="">`]));
 
 
 const T={
@@ -22,6 +22,7 @@ const T={
   pee:{n:'おしっこ',c:'var(--pee)',h:'#e3b316'},
   poop:{n:'うんち',c:'var(--poop)',h:'#8b5a32'},
   weight:{n:'体重',c:'var(--wt)',h:'#2f6df0'},
+  brush:{n:'はみがき',c:'#4aa3d8',h:'#4aa3d8'},
   cond:{n:'体調',c:'var(--cond)',h:'#1fa98b'},
   note:{n:'日記',c:'var(--note)',h:'#e2557a'}
 };
@@ -74,7 +75,7 @@ function statOf(L){
   L.slice().sort((a,b)=>(a.time||'')<(b.time||'')?-1:1).forEach(e=>{
     ts.add(e.type==='meal'&&e.kind==='おやつ'?'snack':e.type);if(isWarn(e))s.wn=1;
     if(e.type==='meal'){if(e.kind==='おやつ')s.sg+=+e.g||0;else{s.mg+=+e.g||0;s.mc++}}
-    else if(e.type==='snack'){s.sg+=+e.g||0;if(+e.kc>0)s.sk=rd1(s.sk+ +e.kc)}
+    else if(isSn(e)){s.sg+=+e.g||0;if(+e.kc>0)s.sk=rd1(s.sk+ +e.kc)}
     else if(e.type==='pee')s.pe++;
     else if(e.type==='poop'){s.po++;if(+e.hard)s.hd.push(Math.min(4,+e.hard))}
     else if(e.type==='cond'){if(+e.lv)s.lv=+e.lv}
@@ -287,27 +288,28 @@ function syncKcal(){const box=$('#foodbox');if(!box)return;const sp=spOf({icon:r
 function watchFood(){const box=$('#foodbox');if(!box||box.dataset.w)return;box.dataset.w='1';syncKcal();box.addEventListener('change',syncKcal);box.addEventListener('click',()=>setTimeout(syncKcal,0));new MutationObserver(()=>syncKcal()).observe(box,{childList:true})}
 const readFood=()=>({food:iv('p_food'),ft1:rv('ft1'),g1:numv('p_g1'),k1:manualK(iv('p_food'))?numv('p_k1'):'',food2:iv('p_food2'),ft2:rv('ft2'),g2:numv('p_g2'),k2:manualK(iv('p_food2'))?numv('p_k2'):'',foodx:iv('p_foodx'),ftx:rv('ftx'),gx:numv('p_gx'),kx:numv('p_kx'),times:rv('times')});
 const FPMAX=5;
-function fpBar(sp){const L=Object.values(S.presets).filter(x=>x.kind!=='snack').sort((a,b)=>(a.created||0)-(b.created||0));const mine=L.filter(x=>x.sp===sp);
+function fpBar(sp){const L=Object.values(S.presets).filter(x=>!x.kind).sort((a,b)=>(a.created||0)-(b.created||0));const mine=L.filter(x=>x.sp===sp);
   return `<div class="fp"><div class="fph"><b>フードのプリセット</b><small>${L.length}/${FPMAX}件</small></div>
   ${mine.length?`<div class="fpl">${mine.map(x=>`<span class="fpc"><button type="button" data-fpa="${esc(x.id)}">${esc(x.name)}</button><button type="button" class="fpx" data-fpd="${esc(x.id)}" aria-label="${esc(x.name)}を削除">×</button></span>`).join('')}</div><p class="hint">押すと、フードの種類・量・回数がまとめて入ります。</p>`:`<p class="hint">${L.length?'この動物用のプリセットはまだありません。':'まだプリセットがありません。'}下のフードを入力して保存すると、ほかの子の登録で使い回せます。</p>`}
   ${L.length<FPMAX?`<div class="fps"><input id="fp_name" placeholder="プリセット名（例：中型・ネルソンズ×HEKA）" aria-label="プリセット名"><button type="button" class="eb" data-fps="1">いまのフードを保存</button></div>`:`<p class="hint">プリセットは${FPMAX}件まで。新しく保存するには、どれかを×で消してください。</p>`}</div>`}
 
 /* ----- おやつのプリセット（犬・猫で別々に10件まで） ----- */
 const SNPMAX=10,SNSP={dog:'犬',cat:'猫'},rd1=v=>Math.round(v*10)/10;
-const snpOf=sp=>Object.values(S.presets).filter(x=>x.kind==='snack'&&x.sp===sp).sort((a,b)=>(a.created||0)-(b.created||0));
+const SNK={snack:{t:'おやつ',ex:'例：ささみジャーキー'},gum:{t:'デンタルガム',ex:'例：グリニーズ'}};
+const snpOf=(sp,K='snack')=>Object.values(S.presets).filter(x=>x.kind===K&&x.sp===sp).sort((a,b)=>(a.created||0)-(b.created||0));
 const snpLab=x=>[x.n?x.n+'個':'',x.g?x.g+'g':'',x.kc?x.kc+'kcal':''].filter(Boolean).join('・');
-const snpOpts=sps=>{const has=sps.some(sp=>snpOf(sp).length);return `<option value="">${has?'えらんでください':'まだ登録がありません（下で登録できます）'}</option>`+sps.map(sp=>{const L=snpOf(sp);if(!L.length)return '';const o=L.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${snpLab(x)?'（'+esc(snpLab(x))+'）':''}</option>`).join('');return sps.length>1?`<optgroup label="${SNSP[sp]||''}用">${o}</optgroup>`:o}).join('')};
-function snpBar(sp){const L=snpOf(sp);
-  return `<div class="fp"><div class="fph"><b>${SNSP[sp]||''}用のいつものおやつ</b><small>${L.length}/${SNPMAX}件</small></div>
+const snpOpts=(sps,K='snack')=>{const has=sps.some(sp=>snpOf(sp,K).length);return `<option value="">${has?'えらんでください':'まだ登録がありません（下で登録できます）'}</option>`+sps.map(sp=>{const L=snpOf(sp,K);if(!L.length)return '';const o=L.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${snpLab(x)?'（'+esc(snpLab(x))+'）':''}</option>`).join('');return sps.length>1?`<optgroup label="${SNSP[sp]||''}用">${o}</optgroup>`:o}).join('')};
+function snpBar(sp,K='snack'){const L=snpOf(sp,K),N=SNK[K];
+  return `<div class="fp"><div class="fph"><b>${SNSP[sp]||''}用のいつもの${N.t}</b><small>${L.length}/${SNPMAX}件</small></div>
   ${L.length?`<div class="fpl">${L.map(x=>`<span class="fpc"><button type="button" data-snpa="${esc(x.id)}">${esc(x.name)}</button><button type="button" class="fpx" data-snpd="${esc(x.id)}" aria-label="${esc(x.name)}を削除">×</button></span>`).join('')}</div><p class="hint">名前を押すと、上の欄に入ります。</p>`:'<p class="hint">まだ登録がありません。</p>'}
-  ${L.length<SNPMAX?`<label>おやつの名前<input id="snp_nm_${sp}" maxlength="30" placeholder="例：ささみジャーキー"></label><div class="r3"><label>個数<input type="number" inputmode="decimal" min="0" step="0.5" id="snp_n_${sp}"></label><label>量（g）<input type="number" inputmode="decimal" min="0" step="0.1" id="snp_g_${sp}"></label><label>カロリー（kcal）<input type="number" inputmode="decimal" min="0" step="0.1" id="snp_k_${sp}"></label></div><button type="button" class="eb" data-snps="${sp}">登録する</button><p class="hint">個数・g・kcalは「1回にあげる分」を入れてください。わからない項目は空でOKです。</p>`:`<p class="hint">${SNPMAX}件まで登録できます。新しく登録するには、どれかを×で消してください。</p>`}</div>`}
-function snBox(sps,v,past,bulk){
-  return `<label>いつものおやつ<select id="f_snp">${snpOpts(sps)}</select></label>
-  <label>おやつの名前<input id="f_sn" value="${esc(v.name??'')}" placeholder="例：ジャーキー、ボーロ、さつまいも"></label>${past.length?`<div class="segs">${past.map(n=>`<button type="button" class="eb" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+  ${L.length<SNPMAX?`<label>${N.t}の名前<input id="snp_nm_${sp}" maxlength="30" placeholder="${N.ex}"></label><div class="r3"><label>個数<input type="number" inputmode="decimal" min="0" step="0.5" id="snp_n_${sp}"></label><label>量（g）<input type="number" inputmode="decimal" min="0" step="0.1" id="snp_g_${sp}"></label><label>カロリー（kcal）<input type="number" inputmode="decimal" min="0" step="0.1" id="snp_k_${sp}"></label></div><button type="button" class="eb" data-snps="${sp}">登録する</button><p class="hint">個数・g・kcalは「1回にあげる分」を入れてください。わからない項目は空でOKです。</p>`:`<p class="hint">${SNPMAX}件まで登録できます。新しく登録するには、どれかを×で消してください。</p>`}</div>`}
+function snBox(sps,v,past,bulk,K='snack'){const N=SNK[K];
+  return `<label>いつもの${N.t}<select id="f_snp">${snpOpts(sps,K)}</select></label>
+  <label>${N.t}の名前<input id="f_sn" value="${esc(v.name??'')}" placeholder="${K==='snack'?'例：ジャーキー、ボーロ、さつまいも':N.ex}"></label>${past.length?`<div class="segs">${past.map(n=>`<button type="button" class="eb" data-sn="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
   <div class="r3"><label>個数<input type="number" inputmode="decimal" min="0" step="0.5" id="f_snn" value="${esc(v.n??'')}"></label><label>量（g）<input type="number" inputmode="decimal" min="0" step="0.1" id="f_sg" value="${esc(v.g??'')}"></label><label>カロリー（kcal）<input type="number" inputmode="decimal" min="0" step="0.1" id="f_skc" value="${esc(v.kc??'')}"></label></div>
   <p class="hint">${bulk?'個数・量・カロリーは1匹あたりです。':''}個数を変えると、量とカロリーも同じ割合で変わります。カロリーを入れたときだけ、ごはんの適正量の判定に入ります。</p>
-  <details class="snpm"><summary>いつものおやつを登録・編集</summary><div id="snpbox">${sps.map(snpBar).join('')}</div></details>`}
-function snWire(sps){
+  <details class="snpm"><summary>いつもの${N.t}を登録・編集</summary><div id="snpbox">${sps.map(sp=>snpBar(sp,K)).join('')}</div></details>`}
+function snWire(sps,K='snack'){const N=SNK[K];
   const sv=(id,v)=>{const x=$('#'+id);if(x)x.value=v===''||v==null?'':v},sel=$('#f_snp'),box=$('#snpbox');
   let B=null;const base=()=>{const n=+$('#f_snn').value;B=n>0?{n,g:+$('#f_sg').value||0,kc:+$('#f_skc').value||0}:null};base();
   const apply=id=>{const x=S.presets[id];if(!x)return;sv('f_sn',x.name);sv('f_snn',x.n);sv('f_sg',x.g);sv('f_skc',x.kc);sel.value=id;base()};
@@ -316,14 +318,14 @@ function snWire(sps){
   ['f_sg','f_skc'].forEach(id=>$('#'+id).addEventListener('input',base));
   $('#f_sn').addEventListener('input',()=>{sel.value=''});
   document.querySelectorAll('[data-sn]').forEach(b=>b.addEventListener('click',()=>{$('#f_sn').value=b.dataset.sn;sel.value=''}));
-  const redraw=()=>{box.innerHTML=sps.map(snpBar).join('');const v=sel.value;sel.innerHTML=snpOpts(sps);sel.value=S.presets[v]?v:''};
+  const redraw=()=>{box.innerHTML=sps.map(sp=>snpBar(sp,K)).join('');const v=sel.value;sel.innerHTML=snpOpts(sps,K);sel.value=S.presets[v]?v:''};
   box.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.dataset.snpa){apply(b.dataset.snpa);toast('「'+(S.presets[b.dataset.snpa]||{}).name+'」を入れました')}
     else if(b.dataset.snpd){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='削除?';return}const x=S.presets[b.dataset.snpd];del('presets',b.dataset.snpd);redraw();if(x)toast('「'+x.name+'」を削除しました')}
-    else if(b.dataset.snps){const sp=b.dataset.snps;if(snpOf(sp).length>=SNPMAX){toast('いつものおやつは'+SNPMAX+'件までです');return}
-      const nm=iv('snp_nm_'+sp).slice(0,30);if(!nm){toast('おやつの名前を入れてください');return}
+    else if(b.dataset.snps){const sp=b.dataset.snps;if(snpOf(sp,K).length>=SNPMAX){toast('いつもの'+N.t+'は'+SNPMAX+'件までです');return}
+      const nm=iv('snp_nm_'+sp).slice(0,30);if(!nm){toast(N.t+'の名前を入れてください');return}
       const num=k=>{const v=parseFloat(iv('snp_'+k+'_'+sp));return v>0?rd1(v):''};
-      put('presets',{id:'sn'+nid(),kind:'snack',sp,name:nm,n:num('n'),g:num('g'),kc:num('k'),created:Date.now()});redraw();toast('「'+nm+'」を登録しました')}});
+      put('presets',{id:(K==='gum'?'gm':'sn')+nid(),kind:K,sp,name:nm,n:num('n'),g:num('g'),kc:num('k'),created:Date.now()});redraw();toast('「'+nm+'」を登録しました')}});
 }
 /* おやつのカロリー → ごはんのグラムに換算（カロリーが入っている分だけ） */
 const snEq=(sk,F)=>F&&F.ok&&F.gDay&&F.der&&sk>0?sk*F.gDay/F.der:0;
@@ -360,6 +362,7 @@ function offStr(t){const o=offOf(t).sort((a,b)=>a-b);if(!o.length||o.length>=12)
   return R.join('・')}
 function status(t){if(isOff(t,today())&&(!t.next||t.next>=today()||isOff(t,t.next)||t.next.slice(0,7)===today().slice(0,7)))return['おやすみ中（'+resumeM(t,today())+'月から）','rest'];if(!t.next)return['日付未設定',''];const d=diffD(today(),t.next);if(d<0)return[(-d)+'日すぎています','late'];if(d===0)return['今日','soon'];if(d<=7)return['あと'+d+'日','soon'];return['あと'+d+'日','']}
 const late=pid=>tasksOf(pid).some(t=>t.next&&t.next<today()&&status(t)[1]==='late');
+const isSn=e=>e.type==='snack'||(e.type==='brush'&&e.how==='デンタルガム');
 const tName=e=>e.type==='cond'&&!+e.lv&&e.walk?'さんぽ':T[e.type]?T[e.type].n:'';
 const isWarn=e=>(e.type==='poop'&&['黒っぽい','赤っぽい','白っぽい'].includes(e.col))||(e.type==='poop'&&+e.hard===1)||(e.type==='pee'&&e.col==='赤っぽい')||(e.type==='cond'&&((+e.lv&&+e.lv<=1)||(e.sym||[]).length>0))||(e.type==='meal'&&e.eat==='食べず');
 function sum(e){
@@ -369,6 +372,7 @@ function sum(e){
     case'pee':return ['量 '+(e.amt||'—'),'色 '+(e.col||'—')].join('・');
     case'poop':return [HARD[+e.hard]||'',e.col,'量 '+(e.amt||'—')].filter(Boolean).join('・');
     case'weight':return (+e.kg).toFixed(2)+' kg';
+    case'brush':return [e.how,...(e.how==='デンタルガム'?[e.name,e.g?e.g+'g':'',e.n?e.n+'個':'',e.kc?e.kc+'kcal':'']:[])].filter(Boolean).join('・');
     case'cond':return [LV[+e.lv]||'',e.walk?(+e.lv?'さんぽ ':'')+e.walk+'分':'',(e.sym||[]).join('、')].filter(Boolean).join('・');
     default:return '';
   }
@@ -431,7 +435,7 @@ function careList(p,limit){
 function tToday(p,E){
   const day=S.day,L=E.filter(e=>e.date===day).sort((a,b)=>(a.time||'')<(b.time||'')?-1:1);
   const by=t=>L.filter(e=>e.type===t);
-  const g=by('meal').filter(e=>e.kind!=='おやつ').reduce((s,e)=>s+(+e.g||0),0),sg=by('snack').reduce((s,e)=>s+(+e.g||0),0)+by('meal').filter(e=>e.kind==='おやつ').reduce((s,e)=>s+(+e.g||0),0),sk=rd1(by('snack').reduce((s,e)=>s+(+e.kc>0?+e.kc:0),0)),cd=by('cond').filter(e=>+e.lv).slice(-1)[0],wt=by('weight').slice(-1)[0];
+  const g=by('meal').filter(e=>e.kind!=='おやつ').reduce((s,e)=>s+(+e.g||0),0),sg=L.filter(isSn).reduce((s,e)=>s+(+e.g||0),0)+by('meal').filter(e=>e.kind==='おやつ').reduce((s,e)=>s+(+e.g||0),0),sk=rd1(L.filter(isSn).reduce((s,e)=>s+(+e.kc>0?+e.kc:0),0)),cd=by('cond').filter(e=>+e.lv).slice(-1)[0],wt=by('weight').slice(-1)[0];
   const due=tasksOf(p.id).filter(t=>t.next&&t.next<=today());
   return `<div class="two"><div>
     <div class="dnav"><h2>${fmtD(day)}${day===today()?' <span style="font-size:15px;color:var(--mut)">きょう</span>':''}</h2>
@@ -627,7 +631,7 @@ function reportHTML(p,m){
   const E=live?entsOf(p.id).filter(e=>e.date.slice(0,7)===m).sort((a,b)=>(a.date+a.time)<(b.date+b.time)?-1:1):[];
   const notes=live?E.filter(e=>e.type==='note'||e.memo).map(e=>[e.date,e.time||'',e.type,e.memo||'']).concat(((sm&&sm.notes)||[]).filter(n=>!E.some(e=>e.date===n[0]))).sort((a,b)=>(a[0]+a[1])<(b[0]+b[1])?-1:1):((sm&&sm.notes)||[]);
   const short=e=>{switch(e.type){case'meal':return [e.kind==='おやつ'?'おやつ':'',e.g?e.g+'g':'',e.eat].filter(Boolean).join(' ');case'snack':return [e.name,e.g?e.g+'g':'',e.kc?e.kc+'kcal':''].filter(Boolean).join(' ');case'pee':return [e.amt,e.col].filter(Boolean).join('・');
-    case'poop':return [HARD[hd(e)]||'',e.col].filter(Boolean).join('・');case'weight':return (+e.kg).toFixed(2)+'kg';case'cond':return [LV[+e.lv]||'',e.walk?'散歩'+e.walk+'分':'',(e.sym||[]).length?'気になる様子あり':''].filter(Boolean).join(' ');case'note':return '日記あり';default:return ''}};
+    case'poop':return [HARD[hd(e)]||'',e.col].filter(Boolean).join('・');case'weight':return (+e.kg).toFixed(2)+'kg';case'brush':return [e.how||'はみがき',...(e.how==='デンタルガム'?[e.g?e.g+'g':'',e.kc?e.kc+'kcal':'']:[])].filter(Boolean).join(' ');case'cond':return [LV[+e.lv]||'',e.walk?'散歩'+e.walk+'分':'',(e.sym||[]).length?'気になる様子あり':''].filter(Boolean).join(' ');case'note':return '日記あり';default:return ''}};
   let det='';if(live){const by={};E.forEach(e=>{(by[e.date]=by[e.date]||[]).push(e)});
     const dt=d=>`<table class="rdt"><thead><tr><th colspan="3">${+d.slice(8)}日(${WD[pd(d).getDay()]})</th></tr></thead><tbody>${(by[d]||[]).map(e=>`<tr${isWarn(e)?' class="w"':''}><td>${esc(e.time||'')}</td><td><i>${TI[e.type==='meal'&&e.kind==='おやつ'?'snack':e.type]||''}</i></td><td>${esc(short(e))}</td></tr>`).join('')||'<tr><td colspan="3" class="nr">記録なし</td></tr>'}</tbody></table>`;
     const dd=ds.filter(d=>d<=today());for(let i=0;i<dd.length;i+=3)det+=`<div class="rdr brk">${dd.slice(i,i+3).map(dt).join('')}${'<div></div>'.repeat(Math.max(0,3-dd.slice(i,i+3).length))}</div>`}
@@ -1030,7 +1034,7 @@ function feedInfo(){const p=S.pets[S.cur];if(!p)return;const F=feedCalc(p);
    ${F.items.length?`<li>${F.items.every(x=>x.g)?'いまのフードの混ぜ方（1回の量の割合）のまま':'カロリーをフードの数で等分して'}、それぞれのグラム数にしています</li>`:''}
   </ol>
   <p class="hint">「自動（目安）」は、一覧のメーカー品をドライ・ウェットなどの種類ごとの一般的な値で計算したものです。手づくり・療法食・その他・一覧にないフードは、プロフィールで入力した値を使います。</p>
-  <p class="hint">おやつは、カロリー（kcal）を入れた分だけ、ごはんのカロリーに足して「適正かどうか」を判定します。カロリーが空のおやつは判定に入れません。</p>
+  <p class="hint">おやつ（はみがきで記録したデンタルガムもふくむ）は、カロリー（kcal）を入れた分だけ、ごはんのカロリーに足して「適正かどうか」を判定します。カロリーが空のおやつは判定に入れません。</p>
   <p class="nt">これは一般的な計算式による目安です。病気の治療中や療法食のとき、獣医師から量の指示があるときは、そちらを優先してください。</p></div>`,null)}
 
 /* ----- LOG（PDFまとめて保存） ----- */
@@ -1215,6 +1219,7 @@ function entryForm(type,e){
   if(type==='pee')f+=`<fieldset><legend>量</legend>${seg('amt',AMT,e.amt||'ふつう')}</fieldset><fieldset><legend>色</legend>${seg('col',PEEC.map(c=>[c[0],c[0],c[1]]),e.col||'ふつう')}</fieldset><p class="hint">赤っぽい尿、何度も行くのに少ししか出ない状態が続くときは早めに受診を。</p>`;
   if(type==='poop')f+=`<fieldset><legend>かたさ</legend>${seg('hard',[1,2,3,4].map(h=>[h,HARD[h]]),e.hard?hd(e):3)}</fieldset><fieldset><legend>色</legend>${seg('col',POOC.map(c=>[c[0],c[0],c[1]]),e.col||'茶色')}</fieldset><fieldset><legend>量</legend>${seg('amt',AMT,e.amt||'ふつう')}</fieldset><p class="hint">黒っぽい・赤っぽい・白っぽい便や、水っぽい便が続くときは早めに受診を。</p>`;
   if(type==='weight')f+=`<label>体重（kg）<input type="number" inputmode="decimal" min="0" step="0.01" id="f_kg" value="${esc(e.kg??(weights(S.cur).slice(-1)[0]||{}).kg??'')}"></label>`;
+  if(type==='brush')f+=`<fieldset><legend>方法</legend>${seg('how',['歯ブラシ','歯みがきシート','デンタルガム','その他'],e.how||'歯ブラシ')}</fieldset><div id="gumbox"${e.how==='デンタルガム'?'':' hidden'}>${snBox([spOf(S.pets[S.cur]||{})],{name:e.name??'',g:e.g??'',n:e.n??'',kc:e.kc??''},[],0,'gum')}</div>`;
   if(type==='cond')f+=`<fieldset><legend>元気度</legend>${seg('lv',[5,4,3,2,1].map(l=>[l,LV[l],LVC[l]]).concat([[0,'つけない']]),e.id?(+e.lv||0):4)}</fieldset><label>さんぽ（分）<input type="number" inputmode="numeric" min="0" id="f_walk" value="${esc(e.walk??'')}"></label><fieldset><legend>気になる様子</legend><div class="segs">${SYM.map(s=>`<label class="seg"><input type="checkbox" name="sym" value="${s}"${(e.sym||[]).includes(s)?' checked':''}><span>${s}</span></label>`).join('')}</div></fieldset>`;
   f+=`<label>${type==='note'?'日記':'メモ'}<textarea id="f_memo" rows="${type==='note'?6:2}" placeholder="${type==='note'?'今日のようす、できるようになったこと、おでかけの思い出など':'気づいたことがあれば'}">${esc(e.memo||'')}</textarea></label>`;
   open((isNew?'':'編集：')+T[type].n,f,()=>{
@@ -1226,12 +1231,14 @@ function entryForm(type,e){
     if(type==='snack'){o.name=iv('f_sn');o.g=iv('f_sg')===''?'':+iv('f_sg');o.n=iv('f_snn')===''?'':+iv('f_snn');o.kc=iv('f_skc')===''?'':+iv('f_skc');if(!o.name&&!o.g&&!o.n&&!o.kc){toast('おやつの名前か量を入れてください');return false}}
     if(type==='pee'){o.amt=rv('amt');o.col=rv('col')}
     if(type==='poop'){o.hard=+rv('hard');o.col=rv('col');o.amt=rv('amt')}
+    if(type==='brush'){o.how=rv('how');if(o.how==='デンタルガム'){o.name=iv('f_sn');o.g=iv('f_sg')===''?'':+iv('f_sg');o.n=iv('f_snn')===''?'':+iv('f_snn');o.kc=iv('f_skc')===''?'':+iv('f_skc')}else{delete o.name;delete o.g;delete o.n;delete o.kc}}
     if(type==='weight'){const k=parseFloat(iv('f_kg'));if(!(k>0)){toast('体重を入力してください');return false}o.kg=+k.toFixed(2)}
     if(type==='cond'){o.lv=+rv('lv');o.walk=iv('f_walk')===''?'':+iv('f_walk');o.sym=[...document.querySelectorAll('#mf input[name=sym]:checked')].map(x=>x.value)}
     if(type==='note'&&!o.memo){toast('日記を書いてください');return false}
     put('ent',o);S.day=o.date;toast(T[type].n+'を記録しました');
   },isNew?null:()=>{del('ent',e.id);toast('記録を削除しました')});
   if(type==='snack')snWire([spOf(S.pets[S.cur]||{})]);
+  if(type==='brush'){snWire([spOf(S.pets[S.cur]||{})],'gum');document.querySelectorAll('#mf input[name=how]').forEach(r=>r.addEventListener('change',()=>{$('#gumbox').hidden=rv('how')!=='デンタルガム'}))}
   if(type==='meal'){
     const tot=()=>{const t=$('#mtot');if(t)t.textContent=[...document.querySelectorAll('#mf [id^=mi_]')].reduce((a,r)=>a+(+r.value||0),0)};
     tot();$('#mealbox').addEventListener('input',tot);
@@ -1278,7 +1285,7 @@ function petForm(p){
   $('#fpbox').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const sp=spOf({icon:rv('icon')});
     if(b.dataset.fpa){const x=S.presets[b.dataset.fpa];if(x){$('#foodbox').innerHTML=foodField(sp,x);toast('「'+x.name+'」を入れました')}}
     else if(b.dataset.fpd){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='削除?';return}const x=S.presets[b.dataset.fpd];del('presets',b.dataset.fpd);$('#fpbox').innerHTML=fpBar(sp);if(x)toast('「'+x.name+'」を削除しました')}
-    else if(b.dataset.fps){if(Object.values(S.presets).filter(x=>x.kind!=='snack').length>=FPMAX){toast('プリセットは'+FPMAX+'件までです');return}const fd=readFood();if(!fd.food&&!fd.food2&&!fd.foodx){toast('先にフードを入力してください');return}
+    else if(b.dataset.fps){if(Object.values(S.presets).filter(x=>!x.kind).length>=FPMAX){toast('プリセットは'+FPMAX+'件までです');return}const fd=readFood();if(!fd.food&&!fd.food2&&!fd.foodx){toast('先にフードを入力してください');return}
       const sz=sp==='dog'?rv('size'):'';const nm=(iv('fp_name')||[sz,[fd.food,fd.food2,fd.foodx].filter(Boolean).join('×')].filter(Boolean).join('・')).slice(0,30);
       put('presets',{id:'fp'+nid(),name:nm,sp,...fd,created:Date.now()});$('#fpbox').innerHTML=fpBar(sp);toast('「'+nm+'」をプリセットに保存しました')}});
 }
