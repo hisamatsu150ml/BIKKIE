@@ -119,7 +119,8 @@ function refreshPrev(pid,dates){const ds=dates.filter(d=>d&&isLiveDone(d.slice(0
 async function putSum(doc){const k=sumKey(doc.pet,doc.month),old=S.sum[k];if(old&&sameDoc(old,doc))return;S.sum[k]=doc;
   if(S.demo)return;if(S.mode==='db'){try{await petCol(doc.pet,'sum').doc(doc.id).set(doc)}catch(e){saveErr(e)}}else saveLocal()}
 /* fold finished months into summaries; keep detail for this month and the 2 months before; drop summaries older than 25 years */
-const sameDoc=(a,b)=>{const c=x=>{const{u,pet,...r}=x||{};return JSON.stringify(r)};return c(a)===c(b)};
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+const sameDoc=(a,b)=>{const c=x=>{const{u,pet,...r}=x||{};return canon(r)};return c(a)===c(b)};
 function archivePlan(pid){
   const lm=liveM(),cut=keepFrom(),byM={};
   entsOf(pid).forEach(e=>{const m=e.date.slice(0,7);if(m<lm)(byM[m]=byM[m]||[]).push(e)});
